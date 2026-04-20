@@ -1,0 +1,29 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# outputs
+reports/
+traces/
+downloaded_contracts/
+eval/reports/
+.pytest_cache/
+checkpoints.db
+
+# node / next.js
+web/node_modules/
+web/.next/
+web/.env.local
+
+# editors
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,40 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PIP_NO_CACHE_DIR=1
+ENV REPORT_DIR=/app/reports
+ENV REDIS_URL=redis://redis:6379
+ENV PATH="/root/.foundry/bin:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    curl \
+    git \
+    nodejs \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g solhint
+
+RUN curl -L https://foundry.paradigm.xyz | bash \
+    && /root/.foundry/bin/foundryup
+
+RUN pip install --upgrade pip setuptools wheel solc-select \
+    && solc-select install 0.8.20 \
+    && solc-select use 0.8.20
+
+WORKDIR /app
+
+COPY pyproject.toml ./
+COPY main.py worker.py ./
+COPY src ./src
+COPY eval ./eval
+COPY test_contracts ./test_contracts
+
+RUN pip install --use-deprecated=legacy-resolver .
+
+RUN mkdir -p /app/reports /app/traces /tmp/repos
+
+CMD ["python", "worker.py"]

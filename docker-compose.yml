@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis-data:/data
+
+  next:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_ENABLE_GIT_INPUT: ${NEXT_PUBLIC_ENABLE_GIT_INPUT:-false}
+    environment:
+      REDIS_URL: redis://redis:6379
+      REPORT_DIR: /app/reports
+      ENABLE_GIT_INPUT: ${ENABLE_GIT_INPUT:-false}
+      ENABLE_LOCAL_INPUT: ${ENABLE_LOCAL_INPUT:-false}
+      ANALYZE_RATE_LIMIT_MAX: ${ANALYZE_RATE_LIMIT_MAX:-5}
+      ANALYZE_RATE_LIMIT_WINDOW_MS: ${ANALYZE_RATE_LIMIT_WINDOW_MS:-600000}
+    ports:
+      - "${PORT:-8926}:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - reports:/app/reports
+
+  engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.engine
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      REPORT_DIR: /app/reports
+      TRACE_DIR: /app/traces
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - reports:/app/reports
+      - traces:/app/traces
+      - /tmp/scsa-repos:/tmp/repos
+
+volumes:
+  redis-data:
+  reports:
+  traces:

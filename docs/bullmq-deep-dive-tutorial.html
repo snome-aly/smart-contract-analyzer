@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BullMQ 深入教程 — 从原理到实战 + 同类产品对比</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --purple: #bc8cff; --orange: #f0883e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.7;
+    max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem;
+  }
+  h1 { font-size: 2rem; margin-bottom: .5rem; color: var(--accent); }
+  h2 {
+    font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-bottom: .5rem;
+    border-bottom: 1px solid var(--border); color: var(--green);
+  }
+  h3 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; color: var(--purple); }
+  h4 { font-size: 1rem; margin: 1.2rem 0 .5rem; color: var(--orange); }
+  p, li { margin-bottom: .6rem; }
+  ul, ol { padding-left: 1.5rem; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "JetBrains Mono", "Fira Code", monospace; font-size: .9em;
+    background: var(--surface); padding: .15em .4em; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem 1.2rem; overflow-x: auto;
+    margin: 1rem 0; line-height: 1.5;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: .85em; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: .75rem; font-weight: 600; margin-right: 4px;
+  }
+  .badge-node { background: #3fb95033; color: var(--green); border: 1px solid var(--green); }
+  .badge-python { background: #d2992233; color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge-redis { background: #f8514933; color: var(--red); border: 1px solid var(--red); }
+  .note {
+    background: #58a6ff11; border-left: 4px solid var(--accent);
+    padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; margin: 1rem 0;
+  }
+  .warn {
+    background: #d2992211; border-left: 4px solid var(--yellow);
+    padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; margin: 1rem 0;
+  }
+  .tip {
+    background: #3fb95011; border-left: 4px solid var(--green);
+    padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; margin: 1rem 0;
+  }
+  table {
+    width: 100%; border-collapse: collapse; margin: 1rem 0;
+    font-size: .9rem;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: .6rem .8rem; text-align: left;
+  }
+  th { background: var(--surface); color: var(--accent); font-weight: 600; }
+  tr:nth-child(even) { background: #161b2266; }
+  .diagram {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0;
+    font-family: monospace; font-size: .85rem; line-height: 1.6;
+    white-space: pre; overflow-x: auto; text-align: center;
+  }
+  .toc {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0;
+  }
+  .toc a { display: block; padding: 3px 0; }
+  .toc .indent { padding-left: 1.2rem; }
+  .section-num { color: var(--muted); margin-right: .5rem; }
+  .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+  .vs-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.2rem; margin: 1rem 0;
+  }
+  .vs-card h4 { margin-top: 0; }
+  .pros { color: var(--green); }
+  .cons { color: var(--red); }
+</style>
+</head>
+<body>
+
+<h1>BullMQ 深入教程</h1>
+<p class="subtitle">从原理到实战 · 同类产品横评 · 为 Smart Contract Analyzer Day 8-10 做准备</p>
+
+<div class="toc">
+<strong>目录</strong>
+<a href="#ch1"><span class="section-num">1.</span> BullMQ 是什么 — 定位与架构</a>
+<a href="#ch2"><span class="section-num">2.</span> 核心概念：Queue / Worker / QueueEvents</a>
+<a href="#ch3"><span class="section-num">3.</span> Job 生命周期与状态机</a>
+<a href="#ch4"><span class="section-num">4.</span> 完整 API 速查 (Node.js)</a>
+<a href="#ch5"><span class="section-num">5.</span> Python bullmq 包详解</a>
+<a href="#ch6"><span class="section-num">6.</span> 进阶特性：优先级 / 延迟 / 重复 / Flow</a>
+<a href="#ch7"><span class="section-num">7.</span> 错误处理与重试策略</a>
+<a href="#ch8"><span class="section-num">8.</span> 实战：Next.js + BullMQ + SSE 集成</a>
+<a href="#ch9"><span class="section-num">9.</span> Docker 部署与 Redis 配置</a>
+<a href="#ch10"><span class="section-num">10.</span> 同类产品横向对比</a>
+<a href="#ch11"><span class="section-num">11.</span> 选型决策树</a>
+<a href="#ch12"><span class="section-num">12.</span> 在我们项目中的应用蓝图</a>
+</div>
+
+<!-- ===== CHAPTER 1 ===== -->
+<h2 id="ch1">1. BullMQ 是什么 — 定位与架构</h2>
+
+<p>BullMQ 是一个基于 <strong>Redis</strong> 的高性能任务队列库，为 Node.js 生态原生设计，同时提供了 Python、Elixir、PHP 的 Worker 客户端。它是 Bull（前身）的完全重写版，代码更清晰、功能更强大。</p>
+
+<h3>核心架构</h3>
+
+<div class="diagram">
+┌─────────────────────────────────────────────────────────┐
+│                     Producer (生产者)                      │
+│                                                         │
+│   const queue = new Queue('analysis')                   │
+│   await queue.add('scan', { contract: '0x...' })        │
+└──────────────────────┬──────────────────────────────────┘
+                       │  Job JSON
+                       ▼
+┌─────────────────────────────────────────────────────────┐
+│                    Redis (消息中间件)                      │
+│                                                         │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
+│  │  wait     │ │  active   │ │ completed │ │  failed   │  │
+│  │  (等待)   │ │  (执行中) │ │  (完成)   │ │  (失败)   │  │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────┘  │
+│                                                         │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐               │
+│  │ delayed   │ │ priorit. │ │  events   │               │
+│  │ (延迟)    │ │ (优先级) │ │  (Stream) │               │
+│  └──────────┘ └──────────┘ └──────────┘               │
+└──────────────────────┬──────────────────────────────────┘
+                       │  BRPOPLPUSH
+                       ▼
+┌─────────────────────────────────────────────────────────┐
+│                   Worker (消费者)                         │
+│                                                         │
+│   const worker = new Worker('analysis', async (job) =>  │
+│     { return await runSlither(job.data) })               │
+│                                                         │
+│   可以有 N 个 Worker 实例 (水平扩展)                       │
+└─────────────────────────────────────────────────────────┘
+</div>
+
+<h3>关键设计决策</h3>
+
+<table>
+<tr><th>特性</th><th>说明</th></tr>
+<tr><td>底层依赖</td><td>仅需 Redis ≥ 5.0（推荐 6.2+），无 Erlang、无 JVM、无 Zookeeper</td></tr>
+<tr><td>原子性保证</td><td>所有关键操作通过 Lua 脚本在 Redis 中原子执行，避免竞态</td></tr>
+<tr><td>横向扩展</td><td>只需启动更多 Worker 进程即可扩展处理能力</td></tr>
+<tr><td>事件系统</td><td>基于 Redis Streams，确保事件不丢失（vs 普通 pub/sub 会丢）</td></tr>
+<tr><td>多语言</td><td>Producer 必须是 Node.js；Worker 支持 Node.js / Python / Elixir / PHP</td></tr>
+</table>
+
+<div class="note">
+<strong>为什么选 BullMQ 而不是 Celery？</strong><br />
+我们的 Web 层是 Next.js (Node.js)，用 BullMQ 可以在 API Route 里直接 <code>queue.add()</code>，无需启动额外的 Broker 服务（RabbitMQ/Redis 二选一的 Celery 模式）。Python 分析引擎则作为 BullMQ 的 Python Worker 消费任务。
+</div>
+
+<!-- ===== CHAPTER 2 ===== -->
+<h2 id="ch2">2. 核心概念：Queue / Worker / QueueEvents</h2>
+
+<h3>2.1 Queue — 任务入口</h3>
+<p>Queue 负责将 Job 推入 Redis。它本身<strong>不处理</strong>任何任务，纯粹是生产者。</p>
+
+<pre><code>import { Queue } from 'bullmq';
+
+// 创建队列 —— 必须指定 Redis 连接
+const analysisQueue = new Queue('contract-analysis', {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+  defaultJobOptions: {
+    attempts: 3,                    // 默认重试 3 次
+    backoff: { type: 'exponential', delay: 2000 },  // 指数退避
+    removeOnComplete: { count: 100 },  // 保留最近 100 个已完成 job
+    removeOnFail: { count: 500 },      // 保留最近 500 个失败 job
+  },
+});
+
+// ======= 添加 Job =======
+const job = await analysisQueue.add(
+  'scan-contract',          // job name (可用于区分不同处理逻辑)
+  {                         // job data (必须可 JSON 序列化)
+    contractAddress: '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D',
+    network: 'mainnet',
+    tools: ['slither', 'mythril', 'solhint'],
+  },
+  {                         // job options (可选，覆盖 defaultJobOptions)
+    priority: 1,            // 优先级 (数字越小越优先)
+    delay: 0,               // 延迟 ms
+    jobId: 'custom-id-123', // 自定义 ID (防止重复提交)
+  }
+);
+
+console.log(`Job ${job.id} added to queue`);
+</code></pre>
+
+<h3>2.2 Worker — 任务消费者</h3>
+<p>Worker 从 Redis 取出 Job 并执行 processor 函数。一个 Worker 可以并发处理多个 Job。</p>
+
+<pre><code>import { Worker, Job } from 'bullmq';
+
+const worker = new Worker(
+  'contract-analysis',            // 必须与 Queue name 一致
+  async (job: Job) => {           // processor 异步函数
+    // job.name  →  'scan-contract'
+    // job.data  →  { contractAddress, network, tools }
+    // job.id    →  自动生成的唯一 ID
+
+    // ===== 更新进度 =====
+    await job.updateProgress(10);
+    const sources = await fetchContract(job.data.contractAddress);
+
+    await job.updateProgress(30);
+    const slitherResult = await runSlither(sources);
+
+    await job.updateProgress(60);
+    const mythrilResult = await runMythril(sources);
+
+    await job.updateProgress(90);
+    const report = generateReport(slitherResult, mythrilResult);
+
+    // ===== 返回值会存储到 job.returnvalue =====
+    return {
+      issueCount: report.issues.length,
+      reportPath: '/reports/result.md',
+      severity: report.highestSeverity,
+    };
+  },
+  {
+    connection: { host: 'localhost', port: 6379 },
+    concurrency: 3,               // 同时处理 3 个 job
+    limiter: {                     // 速率限制
+      max: 10,                    // 最多 10 个
+      duration: 60_000,           // 每 60 秒
+    },
+    lockDuration: 300_000,        // 5 分钟锁超时 (长任务需设大)
+    stalledInterval: 60_000,      // 每 60s 检查一次 stalled job
+  }
+);
+
+// ===== Worker 本地事件 =====
+worker.on('completed', (job, result) => {
+  console.log(`✅ Job ${job.id} completed:`, result);
+});
+
+worker.on('failed', (job, err) => {
+  console.error(`❌ Job ${job?.id} failed:`, err.message);
+});
+
+worker.on('progress', (job, progress) => {
+  console.log(`📊 Job ${job.id} progress: ${progress}%`);
+});
+
+worker.on('error', (err) => {
+  console.error('Worker error:', err);
+});
+</code></pre>
+
+<h3>2.3 QueueEvents — 全局事件监听</h3>
+<p>Worker 事件是<strong>本地的</strong>（只能在该 Worker 进程内监听）。如果你需要在<strong>另一个进程</strong>（比如 Next.js API Route）监听某个 Job 的完成/失败/进度，就需要 QueueEvents。</p>
+
+<pre><code>import { QueueEvents } from 'bullmq';
+
+const queueEvents = new QueueEvents('contract-analysis', {
+  connection: { host: 'localhost', port: 6379 },
+});
+
+// ===== 基于 Redis Streams，事件不会丢失 =====
+queueEvents.on('completed', ({ jobId, returnvalue }) => {
+  console.log(`Job ${jobId} completed with:`, returnvalue);
+});
+
+queueEvents.on('failed', ({ jobId, failedReason }) => {
+  console.error(`Job ${jobId} failed:`, failedReason);
+});
+
+queueEvents.on('progress', ({ jobId, data }) => {
+  // data 就是 job.updateProgress() 传入的值
+  console.log(`Job ${jobId} progress:`, data);
+});
+
+// ===== 等待特定 Job 完成 =====
+const job = await analysisQueue.add('scan', data);
+const result = await job.waitUntilFinished(queueEvents, 120_000);
+// ↑ 阻塞等待，超时 120 秒
+</code></pre>
+
+<div class="tip">
+<strong>关键区别：</strong><br />
+<code>Worker.on('completed')</code> — 只能在 Worker 进程内使用<br />
+<code>QueueEvents.on('completed')</code> — 可以在<strong>任何进程</strong>使用（基于 Redis Streams）<br />
+在我们的架构中：Next.js API Route 用 QueueEvents 监听进度 → SSE 推送到前端
+</div>
+
+<!-- ===== CHAPTER 3 ===== -->
+<h2 id="ch3">3. Job 生命周期与状态机</h2>
+
+<div class="diagram">
+                    add()
+                      │
+                      ▼
+              ┌───────────────┐
+              │    waiting     │  在 wait 列表中排队
+              │   (等待中)     │
+              └───────┬───────┘
+                      │  Worker 取出 (BRPOPLPUSH)
+                      ▼
+              ┌───────────────┐
+              │    active      │  正在被 Worker 处理
+              │   (执行中)     │  可 updateProgress()
+              └───┬───────┬───┘
+          成功 │         │ 失败
+               ▼         ▼
+  ┌───────────────┐  ┌───────────────┐
+  │   completed    │  │    failed      │
+  │   (已完成)     │  │   (已失败)     │
+  └───────────────┘  └───────┬───────┘
+                             │  有重试次数?
+                             ▼
+                     ┌───────────────┐
+                     │  waiting      │  重新入队
+                     │  (重试等待)   │  (带退避延迟)
+                     └───────────────┘
+
+  ═══ 特殊状态 ═══
+
+  ┌───────────────┐
+  │   delayed      │  add() 时设置了 delay 或 backoff
+  │   (延迟中)     │  到期后自动移入 waiting
+  └───────────────┘
+
+  ┌───────────────┐
+  │  prioritized   │  add() 时设置了 priority
+  │   (优先级)     │  按优先级排序取出
+  └───────────────┘
+
+  ┌───────────────┐
+  │ wait-children  │  Flow 中的父 Job
+  │  (等子任务)    │  所有子 Job 完成后才执行
+  └───────────────┘
+</div>
+
+<h3>Job 状态查询 API</h3>
+
+<pre><code>// 查询单个 job
+const job = await Job.fromId(queue, jobId);
+const state = await job.getState();
+// → 'waiting' | 'active' | 'completed' | 'failed' | 'delayed' | 'prioritized'
+
+// 批量查询
+const waiting  = await queue.getWaiting(0, 10);   // 前 10 个等待中的
+const active   = await queue.getActive(0, 10);     // 前 10 个执行中的
+const failed   = await queue.getFailed(0, 10);     // 前 10 个失败的
+const completed = await queue.getCompleted(0, 10); // 前 10 个完成的
+const delayed  = await queue.getDelayed(0, 10);    // 前 10 个延迟的
+
+// 获取各状态数量
+const counts = await queue.getJobCounts(
+  'waiting', 'active', 'completed', 'failed', 'delayed'
+);
+// → { waiting: 5, active: 2, completed: 142, failed: 3, delayed: 0 }
+</code></pre>
+
+<!-- ===== CHAPTER 4 ===== -->
+<h2 id="ch4">4. 完整 API 速查 (Node.js)</h2>
+
+<h3>4.1 Queue API</h3>
+
+<pre><code>import { Queue } from 'bullmq';
+
+const q = new Queue('myQueue', { connection });
+
+// ---- 添加 Job ----
+await q.add(name, data, opts?)
+await q.addBulk([{ name, data, opts }, ...])   // 批量添加 (原子)
+
+// ---- 管理 ----
+await q.pause()          // 暂停队列 (Worker 不再取新 job)
+await q.resume()         // 恢复
+await q.obliterate()     // 彻底删除队列及所有 job ⚠️
+await q.drain()          // 清空 waiting + delayed 的 job
+await q.clean(grace, limit, type)  // 清理：grace=ms, type='completed'|'failed'
+
+// ---- 查询 ----
+await q.getJobCounts(...states)
+await q.getJobs(types[], start, end, asc?)
+await q.isPaused()
+await q.count()
+
+// ---- 重复任务 ----
+await q.upsertJobScheduler(
+  'daily-report',                          // scheduler ID
+  { pattern: '0 9 * * *' },               // cron 表达式 (UTC)
+  { name: 'generate-report', data: {} }    // job 模板
+);
+await q.removeJobScheduler('daily-report');
+</code></pre>
+
+<div class="warn">
+<strong>⚠️ BullMQ v5 变更：</strong><code>queue.add(name, data, { repeat: {...} })</code> 旧写法已被弃用。v5 使用 <code>queue.upsertJobScheduler()</code> 替代。如果你看到老教程用 <code>repeat</code>，请换成新 API。
+</div>
+
+<h3>4.2 Worker API</h3>
+
+<pre><code>import { Worker } from 'bullmq';
+
+const w = new Worker(queueName, processor, {
+  connection,
+  concurrency: 5,          // 并发数
+  autorun: true,           // 创建后自动开始 (默认 true)
+  lockDuration: 30000,     // 30s 锁超时
+  stalledInterval: 30000,  // 检查 stalled 间隔
+  maxStalledCount: 1,      // 最大 stalled 次数，超过则 fail
+  limiter: { max, duration },  // 速率限制
+  removeOnComplete: { count: 100 },
+  removeOnFail: { count: 500 },
+  prefix: 'bull',          // Redis key 前缀
+  settings: {
+    backoffStrategy: (attemptsMade, type, err, job) => {
+      // 自定义退避函数，返回延迟 ms
+      return Math.min(attemptsMade * 5000, 60000);
+    }
+  }
+});
+
+// ---- 控制 ----
+await w.pause()       // 暂停 (当前 job 会完成)
+await w.resume()
+await w.close()       // 优雅关闭
+
+// ---- 事件 ----
+w.on('completed', (job, result) => {})
+w.on('failed', (job, err) => {})
+w.on('progress', (job, progress) => {})
+w.on('error', (err) => {})
+w.on('stalled', (jobId) => {})     // job 被卡住
+w.on('active', (job) => {})        // job 开始处理
+w.on('drained', () => {})          // 队列清空
+</code></pre>
+
+<h3>4.3 Job API (在 processor 内部)</h3>
+
+<pre><code>async function processor(job: Job) {
+  job.id            // 唯一 ID
+  job.name          // 任务名称
+  job.data          // 传入的数据
+  job.opts          // 任务选项
+  job.attemptsMade  // 已重试次数
+  job.timestamp     // 创建时间戳
+  job.progress      // 当前进度
+
+  // ---- 进度报告 ----
+  await job.updateProgress(42);            // 数字
+  await job.updateProgress({ step: 'slither', pct: 30 }); // 对象也可以
+
+  // ---- 更新数据 ----
+  await job.updateData({ ...job.data, extraInfo: 'xxx' });
+
+  // ---- 日志 ----
+  await job.log('Starting Slither analysis...');
+  await job.log('Found 3 issues');
+  // 日志可通过 job.getLogs(start, end) 查询
+
+  // ---- 返回值 ----
+  return { result: 'done' };  // 存入 job.returnvalue
+}
+</code></pre>
+
+<h3>4.4 QueueEvents API</h3>
+
+<pre><code>import { QueueEvents } from 'bullmq';
+
+const qe = new QueueEvents(queueName, { connection });
+
+qe.on('waiting',   ({ jobId }) => {})
+qe.on('active',    ({ jobId, prev }) => {})
+qe.on('progress',  ({ jobId, data }) => {})
+qe.on('completed', ({ jobId, returnvalue }) => {})
+qe.on('failed',    ({ jobId, failedReason }) => {})
+qe.on('stalled',   ({ jobId }) => {})
+qe.on('delayed',   ({ jobId, delay }) => {})
+qe.on('removed',   ({ jobId }) => {})
+qe.on('drained',   () => {})
+
+await qe.close();
+</code></pre>
+
+<!-- ===== CHAPTER 5 ===== -->
+<h2 id="ch5">5. Python bullmq 包详解</h2>
+
+<p>这是我们项目的<strong>核心集成点</strong>：Next.js 入队，Python Worker 执行分析。</p>
+
+<h3>5.1 安装</h3>
+
+<pre><code># pip 安装
+pip install bullmq
+
+# 或写入 pyproject.toml / requirements.txt
+# bullmq>=2.0.0
+</code></pre>
+
+<h3>5.2 Python Worker 完整示例</h3>
+
+<pre><code>import asyncio
+import json
+from bullmq import Worker, Job
+
+async def process_contract(job: Job, token: str):
+    """
+    processor 函数签名: (job, token) -> result
+    注意：Python 版多了一个 token 参数（用于内部锁续期）
+    """
+    data = job.data  # dict，自动从 JSON 反序列化
+    contract_addr = data.get('contractAddress')
+    network = data.get('network', 'mainnet')
+
+    # ===== 更新进度 =====
+    await job.updateProgress(10)
+    await job.log(f"Fetching contract {contract_addr} on {network}")
+
+    # 模拟获取合约源码
+    sources = await fetch_contract(contract_addr, network)
+    await job.updateProgress(30)
+
+    # 运行 Slither
+    await job.log("Running Slither analysis...")
+    slither_results = run_slither(sources)
+    await job.updateProgress(50)
+
+    # 运行 Mythril
+    await job.log("Running Mythril analysis...")
+    mythril_results = run_mythril(sources)
+    await job.updateProgress(70)
+
+    # 运行 Solhint
+    await job.log("Running Solhint analysis...")
+    solhint_results = run_solhint(sources)
+    await job.updateProgress(90)
+
+    # 生成报告
+    report = generate_report(slither_results, mythril_results, solhint_results)
+    await job.updateProgress(100)
+
+    # ===== 返回值 (会存入 Redis) =====
+    return {
+        'status': 'success',
+        'issueCount': len(report['issues']),
+        'reportPath': report['path'],
+    }
+
+
+async def main():
+    worker = Worker(
+        'contract-analysis',        # 队列名，和 Node.js 端一致
+        process_contract,           # processor 函数
+        {
+            'connection': {
+                'host': 'redis',    # Docker 网络中的 Redis 主机名
+                'port': 6379,
+            },
+            'concurrency': 2,       # 同时处理 2 个任务
+            'lockDuration': 600000, # 10 分钟 (合约分析耗时长)
+        }
+    )
+
+    # Worker 是长运行的，保持 event loop 运行
+    print("🚀 Python BullMQ Worker started, waiting for jobs...")
+
+    # 优雅关闭
+    try:
+        while True:
+            await asyncio.sleep(1)
+    except KeyboardInterrupt:
+        print("Shutting down worker...")
+        await worker.close()
+
+
+if __name__ == '__main__':
+    asyncio.run(main())
+</code></pre>
+
+<h3>5.3 Node.js vs Python API 差异</h3>
+
+<table>
+<tr><th>功能</th><th>Node.js</th><th>Python</th></tr>
+<tr><td>Processor 签名</td><td><code>async (job) => result</code></td><td><code>async (job, token) => result</code></td></tr>
+<tr><td>Queue (入队)</td><td>✅ 完整支持</td><td>❌ 不支持（只能做 Worker）</td></tr>
+<tr><td>Worker</td><td>✅ 完整支持</td><td>✅ 完整支持</td></tr>
+<tr><td>QueueEvents</td><td>✅ 完整支持</td><td>✅ 支持</td></tr>
+<tr><td>Flow Producer</td><td>✅ 完整支持</td><td>❌ 不支持</td></tr>
+<tr><td>进度更新</td><td><code>await job.updateProgress(n)</code></td><td><code>await job.updateProgress(n)</code></td></tr>
+<tr><td>日志</td><td><code>await job.log('msg')</code></td><td><code>await job.log('msg')</code></td></tr>
+<tr><td>并发</td><td><code>concurrency</code> 选项</td><td><code>concurrency</code> 选项</td></tr>
+<tr><td>运行时</td><td>Node.js 18+</td><td>Python 3.10+ (asyncio)</td></tr>
+</table>
+
+<div class="warn">
+<strong>⚠️ 重要限制：</strong>Python <code>bullmq</code> 包<strong>不能作为 Producer</strong>（不能 add job）。所有任务入队操作必须在 Node.js 端完成（我们用 Next.js API Route）。Python 端只负责消费和处理任务。
+</div>
+
+<!-- ===== CHAPTER 6 ===== -->
+<h2 id="ch6">6. 进阶特性</h2>
+
+<h3>6.1 优先级 (Priority)</h3>
+
+<pre><code>// 数字越小 = 优先级越高
+await queue.add('urgent-scan', data, { priority: 1 });   // 最高优先级
+await queue.add('normal-scan', data, { priority: 5 });   // 普通
+await queue.add('batch-scan',  data, { priority: 10 });  // 低优先级
+
+// BullMQ v5 使用 min-heap (最小堆) 实现优先级
+// O(log n) 入队，O(log n) 出队
+</code></pre>
+
+<h3>6.2 延迟任务 (Delayed Jobs)</h3>
+
+<pre><code>// 5 分钟后才开始处理
+await queue.add('delayed-scan', data, {
+  delay: 5 * 60 * 1000   // 单位 ms
+});
+
+// 实际场景：用户提交后给 30 秒取消窗口
+await queue.add('scan', data, { delay: 30_000 });
+
+// 在取消窗口内，用户可以：
+const job = await Job.fromId(queue, jobId);
+await job.remove();  // 取消
+</code></pre>
+
+<h3>6.3 重复任务 / 定时任务 (Job Schedulers)</h3>
+
+<pre><code>// BullMQ v5+ 使用 upsertJobScheduler (替代旧 repeat API)
+await queue.upsertJobScheduler(
+  'nightly-scan',                              // Scheduler ID (唯一)
+  {
+    pattern: '0 2 * * *',                      // 每天凌晨 2 点 (cron UTC)
+    // 或者:
+    // every: 3600000,                         // 每小时
+    // immediately: true,                      // 创建后立即执行一次
+  },
+  {
+    name: 'scheduled-scan',
+    data: { target: 'top-100-contracts' },
+    opts: { priority: 5 },
+  }
+);
+
+// 列出所有 schedulers
+const schedulers = await queue.getJobSchedulers(0, 100);
+
+// 删除 scheduler
+await queue.removeJobScheduler('nightly-scan');
+</code></pre>
+
+<h3>6.4 Flow — 父子依赖关系</h3>
+
+<pre><code>import { FlowProducer } from 'bullmq';
+
+const flow = new FlowProducer({ connection });
+
+// 创建依赖树：父 job 在所有子 job 完成后才执行
+const tree = await flow.add({
+  name: 'generate-report',
+  queueName: 'report',
+  data: { contractAddress: '0x...' },
+  children: [
+    {
+      name: 'run-slither',
+      queueName: 'analysis',
+      data: { tool: 'slither' },
+    },
+    {
+      name: 'run-mythril',
+      queueName: 'analysis',
+      data: { tool: 'mythril' },
+    },
+    {
+      name: 'run-solhint',
+      queueName: 'analysis',
+      data: { tool: 'solhint' },
+    },
+  ],
+});
+
+// 三个子 job 并行执行，全部完成后 generate-report 自动触发
+// 在 report Worker 中可以获取子 job 的结果：
+// const childValues = await job.getChildrenValues();
+</code></pre>
+
+<div class="diagram">
+              ┌─────────────────────┐
+              │  generate-report    │  ← 最后执行
+              │  (parent job)       │
+              │  wait-children      │
+              └────┬────┬────┬─────┘
+                   │    │    │
+          ┌────────┘    │    └────────┐
+          ▼             ▼             ▼
+  ┌──────────────┐ ┌──────────┐ ┌──────────────┐
+  │ run-slither  │ │run-mythril│ │ run-solhint  │
+  │ (child)      │ │ (child)   │ │ (child)      │
+  └──────────────┘ └──────────┘ └──────────────┘
+    并行执行          并行执行       并行执行
+</div>
+
+<h3>6.5 速率限制 (Rate Limiting)</h3>
+
+<pre><code>const worker = new Worker('api-calls', processor, {
+  connection,
+  limiter: {
+    max: 100,           // 最多 100 个 job
+    duration: 60_000,   // 在 60 秒内
+  },
+});
+
+// 也可以按 group key 限速 (v5+)
+await queue.add('fetch', data, {
+  group: {
+    id: 'etherscan-api',   // 按 group 分别限速
+    limit: { max: 5, duration: 1000 },  // 每秒 5 次
+  },
+});
+</code></pre>
+
+<!-- ===== CHAPTER 7 ===== -->
+<h2 id="ch7">7. 错误处理与重试策略</h2>
+
+<h3>7.1 自动重试</h3>
+
+<pre><code>await queue.add('scan', data, {
+  attempts: 5,                              // 最多 5 次尝试
+  backoff: {
+    type: 'exponential',                    // 指数退避
+    delay: 3000,                            // 初始延迟 3 秒
+    // 实际: 3s → 6s → 12s → 24s → 48s
+  },
+});
+
+// 其他退避策略:
+// { type: 'fixed', delay: 5000 }           // 固定 5 秒
+// { type: 'custom' }                       // 使用 Worker 的 backoffStrategy
+</code></pre>
+
+<h3>7.2 自定义退避策略</h3>
+
+<pre><code>const worker = new Worker('analysis', processor, {
+  connection,
+  settings: {
+    backoffStrategy: (attemptsMade, type, err, job) => {
+      // 根据错误类型决定退避策略
+      if (err.message.includes('rate limit')) {
+        return 60_000;                      // 被限速，等 60 秒
+      }
+      if (err.message.includes('timeout')) {
+        return attemptsMade * 10_000;       // 超时，线性增长
+      }
+      return Math.min(attemptsMade * 3000, 30_000);  // 默认策略
+    }
+  }
+});
+</code></pre>
+
+<h3>7.3 Stalled Jobs (卡死的任务)</h3>
+
+<pre><code>// 当 Worker 进程崩溃时，active 状态的 job 不会被释放
+// BullMQ 通过定期检查 lock 来发现 stalled jobs
+
+const worker = new Worker('analysis', processor, {
+  connection,
+  lockDuration: 300_000,     // 锁持续 5 分钟
+  stalledInterval: 60_000,   // 每 60 秒检查一次
+  maxStalledCount: 2,        // 允许 stalled 2 次后标记为 failed
+});
+
+// 在 processor 中，长任务需要定期续锁
+async function processor(job) {
+  for (const file of files) {
+    await analyzeFile(file);
+    await job.extendLock(job.token, 300_000);  // 续锁 5 分钟
+    await job.updateProgress(calculateProgress());
+  }
+}
+</code></pre>
+
+<h3>7.4 全局错误处理模式</h3>
+
+<pre><code>// Worker 级别
+worker.on('error', (err) => {
+  // Worker 自身错误 (如 Redis 连接断开)
+  logger.error('Worker error:', err);
+});
+
+worker.on('failed', (job, err) => {
+  // Job 处理失败
+  if (job.attemptsMade >= job.opts.attempts) {
+    // 最终失败，发送通知
+    notifyAdmin(`Job ${job.id} permanently failed: ${err.message}`);
+  }
+});
+
+// QueueEvents 级别 (另一个进程)
+queueEvents.on('failed', ({ jobId, failedReason }) => {
+  // 可以在 Next.js 端捕获失败事件，推送给用户
+});
+</code></pre>
+
+<!-- ===== CHAPTER 8 ===== -->
+<h2 id="ch8">8. 实战：Next.js + BullMQ + SSE 集成</h2>
+
+<p>这是 Day 9-10 的核心模式。以下是完整的代码流程：</p>
+
+<h3>8.1 架构总览</h3>
+
+<div class="diagram">
+┌──────────────┐     POST /api/analyze     ┌──────────────────────┐
+│  React 前端   │ ─────────────────────────→ │  Next.js API Route   │
+│  (Browser)    │                            │                      │
+│              │     GET /api/sse?jobId=x    │  queue.add('scan',   │
+│  EventSource │ ←───── SSE Stream ─────── │   data)              │
+│  实时进度     │                            │                      │
+└──────────────┘                            │  QueueEvents 监听    │
+                                            │  → SSE push          │
+                                            └──────────┬───────────┘
+                                                       │
+                                                   Redis
+                                                       │
+                                            ┌──────────┴───────────┐
+                                            │  Python Worker       │
+                                            │                      │
+                                            │  bullmq.Worker(      │
+                                            │    'contract-analysis'│
+                                            │    process_contract)  │
+                                            │                      │
+                                            │  Slither + Mythril   │
+                                            │  + Solhint + LLM     │
+                                            └──────────────────────┘
+</div>
+
+<h3>8.2 Next.js API Route — 提交任务</h3>
+
+<pre><code>// app/api/analyze/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { Queue } from 'bullmq';
+
+// 单例模式：复用 Queue 连接
+let queue: Queue | null = null;
+function getQueue() {
+  if (!queue) {
+    queue = new Queue('contract-analysis', {
+      connection: {
+        host: process.env.REDIS_HOST || 'redis',
+        port: parseInt(process.env.REDIS_PORT || '6379'),
+      },
+    });
+  }
+  return queue;
+}
+
+export async function POST(req: NextRequest) {
+  const body = await req.json();
+  const { contractAddress, network = 'mainnet' } = body;
+
+  if (!contractAddress) {
+    return NextResponse.json(
+      { error: 'contractAddress is required' },
+      { status: 400 }
+    );
+  }
+
+  const q = getQueue();
+  const job = await q.add(
+    'scan-contract',
+    {
+      contractAddress,
+      network,
+      tools: ['slither', 'mythril', 'solhint'],
+      submittedAt: Date.now(),
+    },
+    {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: { count: 50 },
+      removeOnFail: { count: 200 },
+    }
+  );
+
+  return NextResponse.json({
+    jobId: job.id,
+    status: 'queued',
+    message: `Analysis job created for ${contractAddress}`,
+  });
+}
+</code></pre>
+
+<h3>8.3 Next.js API Route — SSE 实时推送</h3>
+
+<pre><code>// app/api/events/[jobId]/route.ts
+import { NextRequest } from 'next/server';
+import { Job, QueueEvents } from 'bullmq';
+
+export const runtime = 'nodejs';  // SSE 需要 Node.js runtime
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { jobId: string } }
+) {
+  const { jobId } = params;
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      // 辅助函数：发送 SSE 消息
+      function send(event: string, data: any) {
+        const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+        controller.enqueue(encoder.encode(msg));
+      }
+
+      const connection = {
+        host: process.env.REDIS_HOST || 'redis',
+        port: parseInt(process.env.REDIS_PORT || '6379'),
+      };
+
+      const queueEvents = new QueueEvents('contract-analysis', {
+        connection,
+      });
+
+      // 发送初始状态
+      send('connected', { jobId, timestamp: Date.now() });
+
+      // 监听进度
+      const onProgress = ({ jobId: id, data }: any) => {
+        if (id === jobId) {
+          send('progress', { jobId: id, progress: data });
+        }
+      };
+
+      // 监听完成
+      const onCompleted = async ({ jobId: id, returnvalue }: any) => {
+        if (id === jobId) {
+          send('completed', {
+            jobId: id,
+            result: JSON.parse(returnvalue),
+          });
+          cleanup();
+        }
+      };
+
+      // 监听失败
+      const onFailed = ({ jobId: id, failedReason }: any) => {
+        if (id === jobId) {
+          send('failed', { jobId: id, error: failedReason });
+          cleanup();
+        }
+      };
+
+      function cleanup() {
+        queueEvents.off('progress', onProgress);
+        queueEvents.off('completed', onCompleted);
+        queueEvents.off('failed', onFailed);
+        queueEvents.close().catch(() => {});
+        controller.close();
+      }
+
+      queueEvents.on('progress', onProgress);
+      queueEvents.on('completed', onCompleted);
+      queueEvents.on('failed', onFailed);
+
+      // 检查 job 是否已经完成 (防止错过事件)
+      try {
+        const queue = (await import('bullmq')).Queue;
+        const q = new queue('contract-analysis', { connection });
+        const job = await Job.fromId(q, jobId);
+        if (job) {
+          const state = await job.getState();
+          if (state === 'completed') {
+            send('completed', { jobId, result: job.returnvalue });
+            cleanup();
+          } else if (state === 'failed') {
+            send('failed', { jobId, error: job.failedReason });
+            cleanup();
+          }
+        }
+      } catch {}
+
+      // 超时自动关闭 (10 分钟)
+      setTimeout(cleanup, 10 * 60 * 1000);
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+    },
+  });
+}
+</code></pre>
+
+<h3>8.4 React 前端 — SSE 消费</h3>
+
+<pre><code>// components/AnalysisProgress.tsx
+'use client';
+import { useState, useEffect, useCallback } from 'react';
+
+interface ProgressData {
+  step?: string;
+  percent?: number;
+}
+
+export function useAnalysisSSE(jobId: string | null) {
+  const [progress, setProgress] = useState&lt;number&gt;(0);
+  const [status, setStatus] = useState&lt;'idle' | 'running' | 'completed' | 'failed'&gt;('idle');
+  const [result, setResult] = useState&lt;any&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+
+  useEffect(() => {
+    if (!jobId) return;
+
+    setStatus('running');
+    setProgress(0);
+
+    const es = new EventSource(`/api/events/${jobId}`);
+
+    es.addEventListener('progress', (e) => {
+      const data = JSON.parse(e.data);
+      const pct = typeof data.progress === 'number'
+        ? data.progress
+        : data.progress?.percent || 0;
+      setProgress(pct);
+    });
+
+    es.addEventListener('completed', (e) => {
+      const data = JSON.parse(e.data);
+      setProgress(100);
+      setStatus('completed');
+      setResult(data.result);
+      es.close();
+    });
+
+    es.addEventListener('failed', (e) => {
+      const data = JSON.parse(e.data);
+      setStatus('failed');
+      setError(data.error);
+      es.close();
+    });
+
+    es.onerror = () => {
+      // EventSource 会自动重连
+      console.warn('SSE connection error, reconnecting...');
+    };
+
+    return () => es.close();
+  }, [jobId]);
+
+  return { progress, status, result, error };
+}
+</code></pre>
+
+<!-- ===== CHAPTER 9 ===== -->
+<h2 id="ch9">9. Docker 部署与 Redis 配置</h2>
+
+<h3>9.1 docker-compose.yml</h3>
+
+<pre><code>version: '3.9'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+        --appendonly yes
+        --maxmemory 256mb
+        --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  next:
+    build:
+      context: .
+      dockerfile: Dockerfile.next
+    ports:
+      - "3000:3000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.engine
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:
+</code></pre>
+
+<h3>9.2 Redis 配置要点</h3>
+
+<table>
+<tr><th>配置项</th><th>推荐值</th><th>说明</th></tr>
+<tr><td><code>maxmemory-policy</code></td><td><code>noeviction</code></td><td><strong>必须！</strong>BullMQ 的 job 数据不能被 Redis 自动淘汰</td></tr>
+<tr><td><code>appendonly</code></td><td><code>yes</code></td><td>开启 AOF 持久化，防止宕机丢 job</td></tr>
+<tr><td><code>maxmemory</code></td><td>视情况</td><td>根据并发 job 数调整，每个 job 约 1-10KB</td></tr>
+<tr><td>Redis 版本</td><td>≥ 5.0</td><td>BullMQ 需要 Streams 功能。推荐 6.2+</td></tr>
+</table>
+
+<div class="warn">
+<strong>⚠️ 最常见的坑：</strong><code>maxmemory-policy</code> 默认是 <code>noeviction</code>（Redis 默认），但如果你用了 Redis Cloud 或某些托管服务，可能默认设为 <code>allkeys-lru</code>，这会导致 BullMQ 的 job 被静默删除，表现为任务"消失"。
+</div>
+
+<!-- ===== CHAPTER 10 ===== -->
+<h2 id="ch10">10. 同类产品横向对比</h2>
+
+<h3>10.1 竞品概览</h3>
+
+<table>
+<tr>
+  <th>维度</th>
+  <th>BullMQ</th>
+  <th>Celery</th>
+  <th>RabbitMQ</th>
+  <th>Kafka</th>
+  <th>AWS SQS</th>
+</tr>
+<tr>
+  <td><strong>定位</strong></td>
+  <td>Node.js 任务队列</td>
+  <td>Python 分布式任务队列</td>
+  <td>通用消息中间件</td>
+  <td>分布式事件流平台</td>
+  <td>云托管消息队列</td>
+</tr>
+<tr>
+  <td><strong>语言</strong></td>
+  <td>Node.js (原生)<br/>Python/Elixir (Worker)</td>
+  <td>Python (原生)</td>
+  <td>Erlang (服务端)<br/>多语言客户端</td>
+  <td>Java/Scala (服务端)<br/>多语言客户端</td>
+  <td>语言无关 (HTTP API)</td>
+</tr>
+<tr>
+  <td><strong>Broker</strong></td>
+  <td>Redis</td>
+  <td>Redis / RabbitMQ</td>
+  <td>自身 (Erlang)</td>
+  <td>自身 (JVM)</td>
+  <td>AWS 托管</td>
+</tr>
+<tr>
+  <td><strong>部署复杂度</strong></td>
+  <td>⭐ 极简<br/>(只需 Redis)</td>
+  <td>⭐⭐ 简单<br/>(需 Broker)</td>
+  <td>⭐⭐⭐ 中等<br/>(Erlang 运维)</td>
+  <td>⭐⭐⭐⭐⭐ 复杂<br/>(ZK/KRaft + 集群)</td>
+  <td>⭐ 零运维</td>
+</tr>
+<tr>
+  <td><strong>吞吐量</strong></td>
+  <td>~10K jobs/s</td>
+  <td>~5K tasks/s</td>
+  <td>~50K msg/s</td>
+  <td>~1M+ msg/s</td>
+  <td>~3K msg/s</td>
+</tr>
+<tr>
+  <td><strong>延迟</strong></td>
+  <td>~1-5ms</td>
+  <td>~10-50ms</td>
+  <td>~1-5ms</td>
+  <td>~5-20ms</td>
+  <td>~50-200ms</td>
+</tr>
+<tr>
+  <td><strong>优先级</strong></td>
+  <td>✅ 内置</td>
+  <td>✅ 内置</td>
+  <td>✅ 内置 (0-255)</td>
+  <td>❌ 无</td>
+  <td>❌ 无 (只有 FIFO)</td>
+</tr>
+<tr>
+  <td><strong>延迟任务</strong></td>
+  <td>✅ 内置</td>
+  <td>✅ countdown/eta</td>
+  <td>✅ 插件支持</td>
+  <td>❌ 无原生支持</td>
+  <td>✅ DelaySeconds</td>
+</tr>
+<tr>
+  <td><strong>定时任务</strong></td>
+  <td>✅ JobScheduler</td>
+  <td>✅ celery beat</td>
+  <td>❌ 需外部</td>
+  <td>❌ 需外部</td>
+  <td>✅ EventBridge</td>
+</tr>
+<tr>
+  <td><strong>任务依赖/Flow</strong></td>
+  <td>✅ FlowProducer</td>
+  <td>✅ chain/chord/group</td>
+  <td>❌ 需自建</td>
+  <td>❌ 需自建</td>
+  <td>❌ 需 Step Functions</td>
+</tr>
+<tr>
+  <td><strong>进度追踪</strong></td>
+  <td>✅ updateProgress</td>
+  <td>✅ update_state</td>
+  <td>❌ 无</td>
+  <td>❌ 无</td>
+  <td>❌ 无</td>
+</tr>
+<tr>
+  <td><strong>消息持久化</strong></td>
+  <td>Redis AOF/RDB</td>
+  <td>取决于 Broker</td>
+  <td>磁盘持久化</td>
+  <td>磁盘日志 (强)</td>
+  <td>AWS 托管 (强)</td>
+</tr>
+<tr>
+  <td><strong>消息保证</strong></td>
+  <td>At-least-once</td>
+  <td>At-least-once</td>
+  <td>At-least-once / At-most-once</td>
+  <td>Exactly-once (事务)</td>
+  <td>At-least-once</td>
+</tr>
+</table>
+
+<h3>10.2 逐一深入对比</h3>
+
+<div class="vs-card">
+<h4>BullMQ vs Celery</h4>
+<p>这是我们项目中最有意义的对比。两者都是"任务队列"，但生态和设计理念不同。</p>
+
+<table>
+<tr><th></th><th>BullMQ</th><th>Celery</th></tr>
+<tr>
+  <td><strong>典型架构</strong></td>
+  <td>Next.js → Redis ← Python Worker</td>
+  <td>FastAPI → Redis/RabbitMQ ← Celery Worker</td>
+</tr>
+<tr>
+  <td><strong>Web 框架集成</strong></td>
+  <td>Next.js API Route 原生入队</td>
+  <td>需要 FastAPI/Flask + celery.send_task()</td>
+</tr>
+<tr>
+  <td><strong>进度推送</strong></td>
+  <td>QueueEvents + SSE (优雅)</td>
+  <td>AsyncResult.state + 轮询 (笨重)</td>
+</tr>
+<tr>
+  <td><strong>配置复杂度</strong></td>
+  <td>几乎零配置</td>
+  <td>需要配置 celeryconfig.py + Broker</td>
+</tr>
+</table>
+
+<p class="pros">✅ 选 BullMQ 的理由：Web 层已经是 Next.js，直接复用 Redis，无需额外 Broker 服务</p>
+<p class="cons">❌ Celery 的优势：纯 Python 项目、已有 RabbitMQ 基础设施时更合适</p>
+</div>
+
+<div class="vs-card">
+<h4>BullMQ vs RabbitMQ</h4>
+<p>RabbitMQ 是企业级消息中间件，BullMQ 是应用级任务队列。两者定位不同。</p>
+
+<table>
+<tr><th></th><th>BullMQ</th><th>RabbitMQ</th></tr>
+<tr>
+  <td><strong>消息模型</strong></td>
+  <td>Job Queue (任务导向)</td>
+  <td>AMQP Exchange/Queue (消息导向)</td>
+</tr>
+<tr>
+  <td><strong>路由</strong></td>
+  <td>按队列名</td>
+  <td>Topic / Direct / Fanout / Header (灵活)</td>
+</tr>
+<tr>
+  <td><strong>运维</strong></td>
+  <td>只需 Redis</td>
+  <td>独立 Erlang 服务 + Management UI</td>
+</tr>
+<tr>
+  <td><strong>适用场景</strong></td>
+  <td>后台任务、定时任务</td>
+  <td>微服务通信、事件分发</td>
+</tr>
+</table>
+
+<p class="pros">✅ 选 BullMQ：需要任务进度、重试、优先级，部署要简单</p>
+<p class="cons">❌ 选 RabbitMQ：需要复杂路由、多消费者模式、企业级 HA</p>
+</div>
+
+<div class="vs-card">
+<h4>BullMQ vs Kafka</h4>
+<p>Kafka 是分布式事件流平台，与 BullMQ 根本不在同一层面。</p>
+
+<table>
+<tr><th></th><th>BullMQ</th><th>Kafka</th></tr>
+<tr>
+  <td><strong>设计目标</strong></td>
+  <td>任务处理 (每个 job 被消费一次)</td>
+  <td>事件流 (每条消息可被多个消费组消费)</td>
+</tr>
+<tr>
+  <td><strong>消息消费</strong></td>
+  <td>消费后删除/归档</td>
+  <td>消息持久保留 (可回溯)</td>
+</tr>
+<tr>
+  <td><strong>吞吐</strong></td>
+  <td>万级/秒</td>
+  <td>百万级/秒</td>
+</tr>
+<tr>
+  <td><strong>部署</strong></td>
+  <td>Redis (一行 docker run)</td>
+  <td>Kafka 集群 + ZooKeeper/KRaft</td>
+</tr>
+<tr>
+  <td><strong>学习曲线</strong></td>
+  <td>低</td>
+  <td>高 (分区、偏移量、消费组...)</td></tr>
+</table>
+
+<p class="pros">✅ 选 BullMQ：中小规模后台任务处理</p>
+<p class="cons">❌ 选 Kafka：大规模事件流、日志聚合、实时数据管道</p>
+</div>
+
+<div class="vs-card">
+<h4>BullMQ vs 其他 Node.js 方案</h4>
+<table>
+<tr><th>库</th><th>特点</th><th>vs BullMQ</th></tr>
+<tr>
+  <td><strong>Agenda</strong></td>
+  <td>MongoDB 任务调度</td>
+  <td>适合已用 MongoDB 的项目，功能较 BullMQ 少</td>
+</tr>
+<tr>
+  <td><strong>Bee-Queue</strong></td>
+  <td>轻量 Redis 队列</td>
+  <td>不再维护，无优先级/Flow，BullMQ 是替代品</td>
+</tr>
+<tr>
+  <td><strong>Bull (v3)</strong></td>
+  <td>BullMQ 前身</td>
+  <td>仍在维护但不再添新功能，新项目应直接用 BullMQ</td>
+</tr>
+<tr>
+  <td><strong>pg-boss</strong></td>
+  <td>PostgreSQL 任务队列</td>
+  <td>适合已用 PostgreSQL 且不想加 Redis 的项目</td>
+</tr>
+<tr>
+  <td><strong>Temporal</strong></td>
+  <td>工作流引擎</td>
+  <td>复杂工作流编排，比 BullMQ 重很多</td>
+</tr>
+</table>
+</div>
+
+<!-- ===== CHAPTER 11 ===== -->
+<h2 id="ch11">11. 选型决策树</h2>
+
+<div class="diagram">
+你需要什么？
+│
+├─→ 后台任务/Job 处理？
+│   ├─→ Web 层是 Node.js？
+│   │   ├─→ 已有 Redis？ ──→  ✅ BullMQ
+│   │   └─→ 没有 Redis？
+│   │       ├─→ 有 PostgreSQL？ ──→ pg-boss
+│   │       └─→ 愿意加 Redis？ ──→ ✅ BullMQ
+│   └─→ Web 层是 Python？
+│       ├─→ 简单后台任务 ──→ Celery + Redis
+│       └─→ 复杂工作流 ──→ Temporal / Prefect
+│
+├─→ 微服务间消息通信？
+│   ├─→ 复杂路由需求？ ──→ RabbitMQ
+│   ├─→ 简单 pub/sub？ ──→ Redis Pub/Sub
+│   └─→ 需要持久化+回溯？ ──→ Kafka
+│
+├─→ 大规模事件流/数据管道？ ──→ Kafka
+│
+└─→ 不想运维？ ──→ AWS SQS / Google Cloud Tasks
+</div>
+
+<h3>我们项目的选型理由</h3>
+
+<div class="note">
+<strong>Smart Contract Analyzer 选择 BullMQ 的原因：</strong>
+<ol>
+  <li><strong>Web 层是 Next.js</strong>：BullMQ 在 API Route 中 <code>queue.add()</code> 是最自然的集成方式</li>
+  <li><strong>分析引擎是 Python</strong>：BullMQ 的 Python Worker 包让跨语言协作无缝</li>
+  <li><strong>进度推送是刚需</strong>：<code>updateProgress()</code> + QueueEvents + SSE 是最优雅的实时进度方案</li>
+  <li><strong>部署简单</strong>：只需加一个 Redis 容器，无额外中间件</li>
+  <li><strong>任务量级适中</strong>：合约分析不需要 Kafka 级别的吞吐</li>
+</ol>
+</div>
+
+<!-- ===== CHAPTER 12 ===== -->
+<h2 id="ch12">12. 在我们项目中的应用蓝图</h2>
+
+<h3>Day 8-10 实现路线</h3>
+
+<table>
+<tr><th>Day</th><th>任务</th><th>BullMQ 相关</th></tr>
+<tr>
+  <td><strong>Day 8</strong></td>
+  <td>Docker 三容器 + Next.js 初始化</td>
+  <td>redis 容器启动<br/><code>npm install bullmq</code><br/><code>pip install bullmq</code></td>
+</tr>
+<tr>
+  <td><strong>Day 9</strong></td>
+  <td>API Routes + Queue + Worker</td>
+  <td>POST /api/analyze → <code>queue.add()</code><br/>Python Worker 消费 + 调用分析管线<br/>GET /api/events/[jobId] → SSE 推送</td>
+</tr>
+<tr>
+  <td><strong>Day 10</strong></td>
+  <td>React UI + 完整联调</td>
+  <td>前端 EventSource 消费 SSE<br/>进度条 + 报告展示<br/>任务历史查询</td>
+</tr>
+</table>
+
+<h3>数据流全景</h3>
+
+<div class="diagram">
+用户浏览器                     Next.js (Node.js)                Python Engine
+═══════════                   ═════════════════               ═══════════════
+
+[输入合约地址]
+     │
+     │ POST /api/analyze
+     ├───────────────────────→ queue.add('scan', {addr, net})
+     │                              │
+     │ ← { jobId: 'abc123' }       │  写入 Redis
+     │                              ▼
+     │                         ┌─────────┐
+     │                         │  Redis   │
+     │                         └────┬────┘
+     │                              │
+     │                              │  Worker 取出 job
+     │                              ├──────────────────→ process_contract()
+     │                              │                     │
+     │ GET /api/events/abc123       │                     │ updateProgress(10)
+     ├───────────────────────→ QueueEvents.on('progress')←┤
+     │                         │                          │ runSlither()
+     │ ← event: progress       │                          │ updateProgress(40)
+     │   data: { pct: 10 }    ←┤                          │
+     │                         │                          │ runMythril()
+     │ ← event: progress       │                          │ updateProgress(70)
+     │   data: { pct: 40 }    ←┤                          │
+     │                         │                          │ runSolhint()
+     │ ← event: progress       │                          │ updateProgress(90)
+     │   data: { pct: 70 }    ←┤                          │
+     │                         │                          │ generateReport()
+     │ ← event: progress       │                          │ updateProgress(100)
+     │   data: { pct: 90 }    ←┤                          │
+     │                         │                          │ return { report }
+     │ ← event: completed      │                         ←┤
+     │   data: { report }     ←┤
+     │                         │
+[展示分析报告]
+</div>
+
+<h3>常用命令速查</h3>
+
+<pre><code># ===== 安装 =====
+npm install bullmq                   # Node.js 端
+pip install bullmq                   # Python 端
+
+# ===== Docker Redis =====
+docker run -d --name redis -p 6379:6379 redis:7-alpine
+docker exec -it redis redis-cli      # 进入 Redis CLI
+
+# ===== Redis CLI 调试 =====
+KEYS bull:contract-analysis:*        # 查看所有 BullMQ 的 key
+LLEN bull:contract-analysis:wait     # 等待中的 job 数量
+XLEN bull:contract-analysis:events   # 事件流长度
+TYPE bull:contract-analysis:id       # 查看 key 类型
+LRANGE bull:contract-analysis:wait 0 -1   # 列出等待中的 job ID
+
+# ===== BullMQ Board (可视化管理) =====
+# 推荐使用 bull-board 或 BullMQ Pro Dashboard
+npm install @bull-board/express @bull-board/api
+</code></pre>
+
+<br /><br />
+<p style="color: var(--muted); text-align: center; font-size: .85rem;">
+  Smart Contract Analyzer · BullMQ 深入教程 · 2026-03
+</p>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY web/package.json ./
+COPY web/package-lock.json* ./
+
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY web ./
+
+ARG NEXT_PUBLIC_ENABLE_GIT_INPUT=true
+ENV NEXT_PUBLIC_ENABLE_GIT_INPUT=$NEXT_PUBLIC_ENABLE_GIT_INPUT
+
+ARG NEXT_PUBLIC_ENABLE_LOCAL_INPUT=true
+ENV NEXT_PUBLIC_ENABLE_LOCAL_INPUT=$NEXT_PUBLIC_ENABLE_LOCAL_INPUT
+
+ARG NEXT_PUBLIC_DEMO_CONTRACT_PATH=/app/test_contracts/VulnerableVault.sol
+ENV NEXT_PUBLIC_DEMO_CONTRACT_PATH=$NEXT_PUBLIC_DEMO_CONTRACT_PATH
+
+RUN npm run build
+
+
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]

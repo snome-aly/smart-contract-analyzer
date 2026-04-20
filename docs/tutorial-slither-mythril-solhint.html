@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三大引擎教程：Slither + Mythril + Solhint</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0a0e17;color:#c9d1d9;line-height:1.8}
+.container{max-width:980px;margin:0 auto;padding:20px}
+h1{text-align:center;font-size:2em;background:linear-gradient(135deg,#f85149,#f59e0b,#58a6ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:30px 0 10px}
+.subtitle{text-align:center;color:#8b949e;margin-bottom:40px;font-size:.95em}
+.section{margin-bottom:20px}
+.sh{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.sh:hover{border-color:#f59e0b}
+.sh h2{font-size:1.12em;color:#e6edf3}
+.arrow{color:#f59e0b;font-size:1.2em;transition:transform .3s}
+.section.open .arrow{transform:rotate(90deg)}
+.sc{max-height:0;overflow:hidden;transition:max-height .5s ease}
+.section.open .sc{max-height:none}
+.sp{padding:20px;background:#0d1117;border:1px solid #30363d;border-top:none;border-radius:0 0 10px 10px}
+.code{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin:12px 0;overflow-x:auto;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.85em;line-height:1.7;color:#e6edf3;white-space:pre}
+.cm{color:#8b949e;font-style:italic}
+.kw{color:#ff7b72}
+.str{color:#a5d6ff}
+.fn{color:#d2a8ff}
+.hl{color:#f59e0b;font-weight:bold}
+.note{background:#1e2a2e;border-left:4px solid #58a6ff;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.warn{background:#2a1e1e;border-left:4px solid #f85149;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.good{background:#1e2a1e;border-left:4px solid #3fb950;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.diagram{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:20px;margin:16px 0;text-align:center;font-family:monospace;font-size:.83em;line-height:1.6;color:#8b949e;white-space:pre;overflow-x:auto}
+p{margin:10px 0}
+ul,ol{margin:10px 0 10px 20px}
+li{margin:6px 0}
+strong{color:#e6edf3}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+th,td{border:1px solid #30363d;padding:10px 14px;text-align:left;font-size:.88em}
+th{background:#161b22;color:#f59e0b}
+td{background:#0d1117}
+h3{color:#e6edf3;margin:18px 0 8px;font-size:1.05em}
+h4{color:#c9d1d9;margin:14px 0 6px;font-size:.98em}
+.tool-header{background:linear-gradient(135deg,#161b22,#1a2332);border:2px solid #30363d;border-radius:12px;padding:20px;margin:30px 0 16px;text-align:center}
+.tool-header h2{font-size:1.3em;margin-bottom:4px}
+.tool-header p{color:#8b949e;font-size:.9em}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>三大引擎技术教程</h1>
+<p class="subtitle">Slither + Mythril + Solhint — 原理、使用、项目集成</p>
+
+<!-- ==================== SLITHER ==================== -->
+<div class="tool-header">
+<h2 style="color:#f85149">引擎一：Slither</h2>
+<p>Trail of Bits 出品 · 静态分析 · 90+ 检测器 · 速度极快</p>
+</div>
+
+<!-- Section 1 -->
+<div class="section open" id="s1">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>1. Slither 技术原理</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>一句话理解</h3>
+<p>Slither 把 Solidity 源码转成一种中间表示（SlithIR），然后在上面跑 90+ 个"检测器"做模式匹配，找出已知的漏洞模式。<strong>不执行代码</strong>，只分析代码结构。</p>
+
+<h3>四阶段工作流</h3>
+
+<div class="diagram">
+  Solidity 源码 (.sol)
+        │
+        ▼
+┌──────────────────────┐
+│ <span style="color:#f85149">Stage 1: 编译</span>          │  调用 solc 编译器
+│ .sol → AST (抽象语法树) │  获取编译产物
+└──────────┬───────────┘
+           ▼
+┌──────────────────────┐
+│ <span style="color:#f59e0b">Stage 2: 信息恢复</span>     │  从 AST 中提取：
+│ AST → 结构化数据       │  · 继承图（A 继承了 B）
+│                        │  · 控制流图 CFG（if/else/loop）
+│                        │  · 函数调用图（A 调用了 B.foo()）
+│                        │  · 状态变量读写关系
+└──────────┬───────────┘
+           ▼
+┌──────────────────────┐
+│ <span style="color:#58a6ff">Stage 3: SlithIR</span>      │  转成中间表示：
+│ 结构化数据 → IR 指令   │  · SSA 形式（每个变量只赋值一次）
+│                        │  · &lt; 40 种指令（精简）
+│                        │  · 保留类型信息 + 数据依赖
+│                        │  · 支持污点追踪 (taint tracking)
+└──────────┬───────────┘
+           ▼
+┌──────────────────────┐
+│ <span style="color:#3fb950">Stage 4: 检测</span>         │  在 SlithIR 上跑检测器：
+│ 90+ 个 Detector       │  每个检测器是一个 Python 类
+│ 模式匹配 + 数据流分析  │  检查特定的漏洞模式
+└──────────────────────┘
+</div>
+
+<h3>SlithIR 中间表示</h3>
+<p>这是 Slither 的核心创新——把复杂的 Solidity 语法简化为不到 40 种指令：</p>
+
+<div class="code"><span class="cm"># 原始 Solidity 代码</span>
+<span class="str">function withdraw(uint amount) external {
+    require(balances[msg.sender] >= amount);
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok);
+    balances[msg.sender] -= amount;
+}</span>
+
+<span class="cm"># Slither 转换为 SlithIR（简化）</span>
+<span class="kw">CONDITION</span> balances[msg.sender] >= amount       <span class="cm"># require 检查</span>
+<span class="kw">LOW_LEVEL_CALL</span> msg.sender.call{value: amount}  <span class="cm"># 外部调用</span>
+<span class="kw">CONDITION</span> ok == true                            <span class="cm"># 返回值检查</span>
+<span class="kw">ASSIGNMENT</span> balances[msg.sender] -= amount       <span class="cm"># 状态更新</span>
+
+<span class="cm"># 检测器在这个 IR 上发现：</span>
+<span class="cm"># → LOW_LEVEL_CALL 在 ASSIGNMENT(balances) 之前</span>
+<span class="cm"># → 这是经典的重入模式 → 触发 reentrancy-eth 检测器</span></div>
+
+<h3>检测器工作原理（以重入检测为例）</h3>
+
+<div class="code"><span class="cm"># Slither 的重入检测器伪逻辑：</span>
+
+<span class="kw">class</span> <span class="fn">ReentrancyEth</span>(AbstractDetector):
+    <span class="str">"""检测涉及 ETH 转账的重入漏洞"""</span>
+
+    <span class="kw">def</span> <span class="fn">detect</span>(self):
+        results = []
+        <span class="kw">for</span> contract <span class="kw">in</span> self.contracts:
+            <span class="kw">for</span> function <span class="kw">in</span> contract.functions:
+                <span class="cm"># Step 1: 找到所有外部调用</span>
+                external_calls = find_calls(function, call_type=<span class="str">"external"</span>)
+
+                <span class="cm"># Step 2: 找到外部调用之后的状态变量写入</span>
+                <span class="kw">for</span> call <span class="kw">in</span> external_calls:
+                    state_writes_after = find_state_writes_after(function, call)
+
+                    <span class="cm"># Step 3: 如果存在"先调用、后写入"的模式 → 报告重入</span>
+                    <span class="kw">if</span> state_writes_after:
+                        <span class="cm"># 还要检查：是否有 ReentrancyGuard？</span>
+                        <span class="kw">if not</span> has_reentrancy_guard(function):
+                            results.append({
+                                <span class="str">"impact"</span>: <span class="str">"High"</span>,
+                                <span class="str">"check"</span>: <span class="str">"reentrancy-eth"</span>,
+                                <span class="str">"elements"</span>: [call, state_writes_after],
+                            })
+        <span class="kw">return</span> results</div>
+
+<h3>核心检测器分类</h3>
+
+<table>
+<tr><th>严重程度</th><th>检测器 ID</th><th>检测内容</th></tr>
+<tr><td rowspan="5" style="color:#f85149"><strong>High</strong></td><td>reentrancy-eth</td><td>涉及 ETH 的重入攻击</td></tr>
+<tr><td>arbitrary-send-eth</td><td>ETH 可被发送到任意地址</td></tr>
+<tr><td>suicidal</td><td>任何人可以销毁合约</td></tr>
+<tr><td>uninitialized-state</td><td>使用了未初始化的状态变量</td></tr>
+<tr><td>controlled-delegatecall</td><td>delegatecall 目标可被控制</td></tr>
+<tr><td rowspan="5" style="color:#f59e0b"><strong>Medium</strong></td><td>reentrancy-no-eth</td><td>不涉及 ETH 的重入</td></tr>
+<tr><td>unchecked-lowlevel</td><td>未检查 low-level call 的返回值</td></tr>
+<tr><td>tx-origin</td><td>使用 tx.origin 做权限校验</td></tr>
+<tr><td>locked-ether</td><td>合约可接收 ETH 但无法取出</td></tr>
+<tr><td>incorrect-equality</td><td>使用严格等于做余额检查</td></tr>
+<tr><td rowspan="4" style="color:#58a6ff"><strong>Low</strong></td><td>shadowing-state</td><td>子合约变量遮蔽父合约</td></tr>
+<tr><td>missing-zero-check</td><td>地址参数未检查零地址</td></tr>
+<tr><td>calls-loop</td><td>循环中做外部调用</td></tr>
+<tr><td>timestamp</td><td>使用 block.timestamp 做关键判断</td></tr>
+<tr><td rowspan="3" style="color:#3fb950"><strong>Optimization</strong></td><td>constable-states</td><td>变量可以声明为 constant</td></tr>
+<tr><td>immutable-states</td><td>变量可以声明为 immutable</td></tr>
+<tr><td>external-function</td><td>public 函数可改为 external 省 Gas</td></tr>
+</table>
+
+<div class="note">
+<strong>为什么 Slither 这么快？</strong> 因为它不执行代码，只做模式匹配。整个过程就是：解析语法树 → 转 IR → 在 IR 上跑规则。对一个中等项目（20 个合约文件），通常 2-5 秒就能完成。
+</div>
+
+</div></div></div>
+
+<!-- Section 2 -->
+<div class="section" id="s2">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>2. Slither 安装与使用</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>安装</h3>
+<div class="code"><span class="cm"># 前置：需要 Python 3.8+ 和 solc（Solidity 编译器）</span>
+
+<span class="cm"># 安装 Slither</span>
+pip install slither-analyzer
+
+<span class="cm"># 安装 solc-select（管理多版本 solc）</span>
+pip install solc-select
+solc-select install 0.8.20
+solc-select use 0.8.20
+
+<span class="cm"># 验证安装</span>
+slither --version</div>
+
+<h3>基础使用</h3>
+<div class="code"><span class="cm"># ===== 分析 Hardhat 项目 =====</span>
+cd my-hardhat-project
+slither .
+<span class="cm"># Slither 会自动识别 Hardhat 配置，编译并分析</span>
+
+<span class="cm"># ===== 分析 Foundry 项目 =====</span>
+cd my-foundry-project
+slither .
+<span class="cm"># 同样自动识别 foundry.toml</span>
+
+<span class="cm"># ===== 分析单个文件 =====</span>
+slither contracts/Vault.sol
+
+<span class="cm"># ===== JSON 输出（项目集成用）=====</span>
+slither . --json -
+<span class="cm"># "-" 表示输出到 stdout，方便 Python subprocess 捕获</span>
+
+<span class="cm"># ===== 指定检测器 =====</span>
+slither . --detect reentrancy-eth,unchecked-lowlevel
+<span class="cm"># 只跑指定的检测器</span>
+
+<span class="cm"># ===== 排除检测器 =====</span>
+slither . --exclude naming-convention,solc-version
+<span class="cm"># 排除不需要的检测器（减少噪音）</span>
+
+<span class="cm"># ===== 过滤严重程度 =====</span>
+slither . --filter-paths "node_modules" --exclude-informational --exclude-low
+<span class="cm"># 排除 node_modules 目录，只看 Medium 及以上</span></div>
+
+<h3>JSON 输出结构</h3>
+<div class="code"><span class="cm"># slither . --json - 的输出结构：</span>
+{
+  <span class="str">"success"</span>: true,
+  <span class="str">"error"</span>: null,
+  <span class="str">"results"</span>: {
+    <span class="str">"detectors"</span>: [
+      {
+        <span class="str">"check"</span>: <span class="str">"reentrancy-eth"</span>,           <span class="cm"># 检测器 ID</span>
+        <span class="str">"impact"</span>: <span class="str">"High"</span>,                     <span class="cm"># 严重程度</span>
+        <span class="str">"confidence"</span>: <span class="str">"Medium"</span>,                <span class="cm"># 置信度</span>
+        <span class="str">"description"</span>: <span class="str">"Reentrancy in Vault.withdraw()..."</span>,
+        <span class="str">"elements"</span>: [                          <span class="cm"># 相关代码元素</span>
+          {
+            <span class="str">"type"</span>: <span class="str">"function"</span>,
+            <span class="str">"name"</span>: <span class="str">"withdraw"</span>,
+            <span class="str">"source_mapping"</span>: {
+              <span class="str">"filename_relative"</span>: <span class="str">"contracts/Vault.sol"</span>,
+              <span class="str">"lines"</span>: [45, 46, 47, 48, 49, 50, 51, 52]
+            }
+          }
+        ],
+        <span class="str">"markdown"</span>: <span class="str">"Reentrancy in [Vault.withdraw()](...)..."</span>
+      }
+    ]
+  }
+}</div>
+
+<h3>在项目中集成（Python）</h3>
+<div class="code"><span class="kw">import</span> subprocess
+<span class="kw">import</span> json
+
+<span class="kw">async def</span> <span class="fn">run_slither</span>(project_path: str) -> dict:
+    <span class="str">"""调用 Slither 扫描项目，返回标准化结果"""</span>
+    <span class="kw">try</span>:
+        result = subprocess.run(
+            [
+                <span class="str">"slither"</span>, project_path,
+                <span class="str">"--json"</span>, <span class="str">"-"</span>,                        <span class="cm"># JSON 输出到 stdout</span>
+                <span class="str">"--filter-paths"</span>, <span class="str">"node_modules"</span>,       <span class="cm"># 排除依赖</span>
+                <span class="str">"--exclude-informational"</span>,              <span class="cm"># 排除 Info 级别</span>
+            ],
+            capture_output=<span class="kw">True</span>,
+            text=<span class="kw">True</span>,
+            timeout=<span class="str">120</span>,                              <span class="cm"># 超时 2 分钟</span>
+        )
+
+        <span class="cm"># Slither 即使发现漏洞也可能返回非零退出码</span>
+        output = json.loads(result.stdout) <span class="kw">if</span> result.stdout <span class="kw">else</span> {}
+        detectors = output.get(<span class="str">"results"</span>, {}).get(<span class="str">"detectors"</span>, [])
+
+        <span class="cm"># 标准化为项目统一的 finding 格式</span>
+        findings = []
+        <span class="kw">for</span> d <span class="kw">in</span> detectors:
+            findings.append({
+                <span class="str">"tool"</span>: <span class="str">"slither"</span>,
+                <span class="str">"id"</span>: d[<span class="str">"check"</span>],
+                <span class="str">"severity"</span>: d[<span class="str">"impact"</span>],
+                <span class="str">"confidence"</span>: d[<span class="str">"confidence"</span>],
+                <span class="str">"description"</span>: d[<span class="str">"description"</span>],
+                <span class="str">"file"</span>: d[<span class="str">"elements"</span>][0][<span class="str">"source_mapping"</span>][<span class="str">"filename_relative"</span>]
+                        <span class="kw">if</span> d[<span class="str">"elements"</span>] <span class="kw">else</span> <span class="str">"unknown"</span>,
+                <span class="str">"lines"</span>: d[<span class="str">"elements"</span>][0][<span class="str">"source_mapping"</span>][<span class="str">"lines"</span>]
+                        <span class="kw">if</span> d[<span class="str">"elements"</span>] <span class="kw">else</span> [],
+            })
+
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">True</span>, <span class="str">"findings"</span>: findings}
+
+    <span class="kw">except</span> subprocess.TimeoutExpired:
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">False</span>, <span class="str">"error"</span>: <span class="str">"Slither 超时（120s）"</span>}
+    <span class="kw">except</span> FileNotFoundError:
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">False</span>, <span class="str">"error"</span>: <span class="str">"Slither 未安装"</span>}</div>
+
+</div></div></div>
+
+<!-- ==================== MYTHRIL ==================== -->
+<div class="tool-header">
+<h2 style="color:#d2a8ff">引擎二：Mythril</h2>
+<p>ConsenSys 出品 · 符号执行 · 深层逻辑漏洞 · 比 Slither 慢但更深</p>
+</div>
+
+<!-- Section 3 -->
+<div class="section" id="s3">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>3. Mythril 技术原理</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>一句话理解</h3>
+<p>Mythril 用<strong>符号执行</strong>模拟合约的所有可能执行路径，用数学求解器（Z3）判断是否存在能触发漏洞的输入组合。<strong>不是模式匹配，是真正"运行"代码（符号化地）</strong>。</p>
+
+<h3>Slither vs Mythril：本质区别</h3>
+
+<div class="diagram">
+<span style="color:#f85149">Slither（静态分析）</span>：
+  "我看到代码里先做了外部调用，后更新状态变量 → 这是重入模式"
+  → 基于代码结构做模式匹配
+  → 快，但只能发现已知模式
+
+<span style="color:#d2a8ff">Mythril（符号执行）</span>：
+  "如果攻击者传入 amount=100，在回调中再次调用 withdraw...
+   让我数学推导一下...是的，可以把余额掏空"
+  → 基于执行路径做数学证明
+  → 慢，但能发现未知的逻辑漏洞
+</div>
+
+<h3>符号执行核心原理</h3>
+
+<div class="code"><span class="cm"># 传统执行 vs 符号执行</span>
+
+<span class="cm"># 传统执行（具体值）：</span>
+withdraw(100)  <span class="cm"># 用 amount=100 跑一次，只测试了一种情况</span>
+
+<span class="cm"># 符号执行（符号值）：</span>
+withdraw(α)    <span class="cm"># α 是一个符号，代表"任意可能的值"</span>
+               <span class="cm"># Mythril 追踪 α 在每个分支的约束条件</span>
+               <span class="cm"># 最终用 Z3 求解器判断是否有满足漏洞条件的 α 值</span></div>
+
+<h3>LASER 引擎四阶段工作流</h3>
+
+<div class="diagram">
+┌───────────────────────────────────────────┐
+│ <span style="color:#d2a8ff">Stage 1: 字节码获取</span>                        │
+│                                            │
+│ 方式 A: 编译 .sol → EVM bytecode            │
+│ 方式 B: 直接从链上获取已部署的 bytecode       │
+└─────────────────┬─────────────────────────┘
+                  ▼
+┌───────────────────────────────────────────┐
+│ <span style="color:#d2a8ff">Stage 2: LASER 符号执行</span>                    │
+│                                            │
+│ LASER = 符号化的 EVM 虚拟机                  │
+│ · 模拟 EVM 操作码（PUSH, POP, CALL...）     │
+│ · 用符号值代替具体值                         │
+│ · 遇到分支 → 分叉为两条路径各自继续          │
+│ · 探索 n 笔交易的所有可能状态                │
+│                                            │
+│ 输入参数: -t 3 → 探索最多 3 笔交易的序列     │
+└─────────────────┬─────────────────────────┘
+                  ▼
+┌───────────────────────────────────────────┐
+│ <span style="color:#d2a8ff">Stage 3: Z3 约束求解</span>                      │
+│                                            │
+│ 对每条执行路径，Z3 求解器判断：              │
+│ "存不存在一组输入值，使得程序走到危险状态？"   │
+│                                            │
+│ 例如：                                      │
+│   path_condition: amount > 0 ∧ amount ≤ balance  │
+│   danger_state: balance_after < 0            │
+│   Z3: SAT! amount=balance+1 可以触发         │
+│   → 报告漏洞                                 │
+└─────────────────┬─────────────────────────┘
+                  ▼
+┌───────────────────────────────────────────┐
+│ <span style="color:#d2a8ff">Stage 4: 分析模块</span>                          │
+│                                            │
+│ 多个检测模块检查不同类型的危险状态：          │
+│ · 任意 ETH 转账                             │
+│ · 整数溢出/下溢                             │
+│ · 未受保护的 selfdestruct                   │
+│ · 未检查的外部调用                           │
+│ · 交易顺序依赖                              │
+└───────────────────────────────────────────┘
+</div>
+
+<h3>用一个具体例子理解符号执行</h3>
+
+<div class="code"><span class="cm"># 合约代码</span>
+<span class="str">function withdraw(uint amount) external {
+    require(balances[msg.sender] >= amount);       // 条件 C1
+    (bool ok,) = msg.sender.call{value: amount}(""); // 外部调用
+    require(ok);                                    // 条件 C2
+    balances[msg.sender] -= amount;                 // 状态更新
+}</span>
+
+<span class="cm"># Mythril 的符号执行过程：</span>
+
+<span class="hl">Transaction 1:</span> withdraw(α)
+  msg.sender = β（符号化的调用者地址）
+  路径约束: balances[β] >= α ∧ α > 0
+
+  执行 msg.sender.call → 分叉：
+    <span style="color:#3fb950">Path A: 调用成功 (ok=true)</span>
+      → balances[β] -= α
+      → 正常结束
+
+    <span style="color:#f85149">Path B: 调用触发回调，回调中再次调用 withdraw(α)</span>
+      → 此时 balances[β] 还没更新！还是原值！
+      → 路径约束: balances[β] >= α ∧ balances[β] >= α (仍然满足)
+      → 可以再次转走 α 的 ETH
+      → Z3 求解: α = balances[β] 时可以掏空
+
+  <span style="color:#f85149">→ 发现漏洞！报告 SWC-107 (Reentrancy)</span>
+  <span style="color:#f85149">→ 附带触发条件: amount = balances[msg.sender]</span></div>
+
+<h3>Mythril 检测的漏洞类型</h3>
+
+<table>
+<tr><th>SWC 编号</th><th>漏洞类型</th><th>检测方式</th></tr>
+<tr><td>SWC-101</td><td>整数溢出/下溢</td><td>符号执行追踪运算结果是否越界</td></tr>
+<tr><td>SWC-104</td><td>未检查的调用返回值</td><td>追踪 call 返回值是否被使用</td></tr>
+<tr><td>SWC-105</td><td>未保护的 Ether 提取</td><td>分析 ETH 转账的权限条件</td></tr>
+<tr><td>SWC-106</td><td>未保护的 selfdestruct</td><td>检查 selfdestruct 的访问控制</td></tr>
+<tr><td>SWC-107</td><td>重入</td><td>多交易序列符号执行</td></tr>
+<tr><td>SWC-110</td><td>Assert 违规</td><td>寻找使 assert 失败的输入</td></tr>
+<tr><td>SWC-112</td><td>Delegatecall 到不可信目标</td><td>追踪 delegatecall 地址来源</td></tr>
+<tr><td>SWC-115</td><td>交易顺序依赖</td><td>多交易符号执行，检测状态竞争</td></tr>
+</table>
+
+<div class="warn">
+<strong>Mythril 的局限：</strong>符号执行的执行路径会指数级增长（路径爆炸）。对复杂合约可能需要很长时间甚至超时。建议设置合理的超时（60-120s）和交易深度（-t 2 或 -t 3）。
+</div>
+
+</div></div></div>
+
+<!-- Section 4 -->
+<div class="section" id="s4">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>4. Mythril 安装与使用</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>安装</h3>
+<div class="code"><span class="cm"># 方式 A: pip 安装（推荐）</span>
+pip install mythril
+
+<span class="cm"># 方式 B: Docker（避免环境问题）</span>
+docker pull mythril/myth
+docker run mythril/myth analyze /contracts/Vault.sol
+
+<span class="cm"># 验证</span>
+myth version</div>
+
+<h3>基础使用</h3>
+<div class="code"><span class="cm"># ===== 分析 Solidity 源文件 =====</span>
+myth analyze contracts/Vault.sol
+
+<span class="cm"># ===== 指定 Solidity 编译器版本 =====</span>
+myth analyze contracts/Vault.sol --solv 0.8.20
+
+<span class="cm"># ===== 指定交易深度（影响深度和速度）=====</span>
+myth analyze contracts/Vault.sol -t 2
+<span class="cm"># -t 1: 只分析单笔交易（快，但漏掉多步攻击）</span>
+<span class="cm"># -t 2: 分析两笔交易序列（推荐，平衡速度和深度）</span>
+<span class="cm"># -t 3: 分析三笔交易序列（慢，但能发现更复杂的攻击）</span>
+
+<span class="cm"># ===== 设置超时 =====</span>
+myth analyze contracts/Vault.sol --execution-timeout 90
+
+<span class="cm"># ===== JSON 输出 =====</span>
+myth analyze contracts/Vault.sol -o jsonv2
+<span class="cm"># jsonv2 比 json 格式更结构化，推荐用于项目集成</span>
+
+<span class="cm"># ===== 分析链上合约 =====</span>
+myth analyze -a 0x1234...abcd --infura-id YOUR_INFURA_KEY
+<span class="cm"># 直接分析已部署的合约（需要 Infura/Alchemy RPC）</span></div>
+
+<h3>JSON 输出结构</h3>
+<div class="code"><span class="cm"># myth analyze Vault.sol -o jsonv2 的输出：</span>
+{
+  <span class="str">"issues"</span>: [
+    {
+      <span class="str">"swcID"</span>: <span class="str">"SWC-107"</span>,
+      <span class="str">"swcTitle"</span>: <span class="str">"Reentrancy"</span>,
+      <span class="str">"severity"</span>: <span class="str">"High"</span>,
+      <span class="str">"description"</span>: {
+        <span class="str">"head"</span>: <span class="str">"State change after external call"</span>,
+        <span class="str">"tail"</span>: <span class="str">"External call to msg.sender at line 49..."</span>
+      },
+      <span class="str">"sourceMap"</span>: <span class="str">"256:45:0"</span>,
+      <span class="str">"lineNumber"</span>: 49,
+      <span class="str">"filename"</span>: <span class="str">"contracts/Vault.sol"</span>,
+      <span class="str">"extra"</span>: {
+        <span class="str">"testCases"</span>: [                 <span class="cm"># Mythril 独有：具体的攻击输入</span>
+          {
+            <span class="str">"calldata"</span>: <span class="str">"0x2e1a7d4d00000000..."</span>,
+            <span class="str">"value"</span>: <span class="str">"0x0"</span>,
+          }
+        ]
+      }
+    }
+  ]
+}</div>
+
+<h3>在项目中集成（Python）</h3>
+<div class="code"><span class="kw">import</span> subprocess
+<span class="kw">import</span> json
+
+<span class="kw">async def</span> <span class="fn">run_mythril</span>(sol_file: str, solv: str = <span class="str">"0.8.20"</span>) -> dict:
+    <span class="str">"""调用 Mythril 分析单个合约文件"""</span>
+    <span class="kw">try</span>:
+        result = subprocess.run(
+            [
+                <span class="str">"myth"</span>, <span class="str">"analyze"</span>, sol_file,
+                <span class="str">"--solv"</span>, solv,
+                <span class="str">"-t"</span>, <span class="str">"2"</span>,                    <span class="cm"># 2 笔交易深度</span>
+                <span class="str">"--execution-timeout"</span>, <span class="str">"90"</span>,  <span class="cm"># 90 秒超时</span>
+                <span class="str">"-o"</span>, <span class="str">"jsonv2"</span>,               <span class="cm"># JSON 输出</span>
+            ],
+            capture_output=<span class="kw">True</span>,
+            text=<span class="kw">True</span>,
+            timeout=<span class="str">120</span>,
+        )
+
+        <span class="cm"># Mythril 正常输出到 stdout</span>
+        output = json.loads(result.stdout) <span class="kw">if</span> result.stdout <span class="kw">else</span> {}
+        issues = output.get(<span class="str">"issues"</span>, [])
+
+        findings = []
+        <span class="kw">for</span> issue <span class="kw">in</span> issues:
+            findings.append({
+                <span class="str">"tool"</span>: <span class="str">"mythril"</span>,
+                <span class="str">"id"</span>: issue[<span class="str">"swcID"</span>],
+                <span class="str">"severity"</span>: issue[<span class="str">"severity"</span>],
+                <span class="str">"description"</span>: issue[<span class="str">"description"</span>][<span class="str">"head"</span>],
+                <span class="str">"detail"</span>: issue[<span class="str">"description"</span>][<span class="str">"tail"</span>],
+                <span class="str">"file"</span>: issue.get(<span class="str">"filename"</span>, sol_file),
+                <span class="str">"lines"</span>: [issue.get(<span class="str">"lineNumber"</span>, 0)],
+            })
+
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">True</span>, <span class="str">"findings"</span>: findings}
+
+    <span class="kw">except</span> subprocess.TimeoutExpired:
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">False</span>, <span class="str">"error"</span>: <span class="str">"Mythril 超时"</span>, <span class="str">"findings"</span>: []}
+    <span class="kw">except</span> json.JSONDecodeError:
+        <span class="cm"># Mythril 有时 stderr 输出错误信息而 stdout 为空</span>
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">False</span>, <span class="str">"error"</span>: result.stderr, <span class="str">"findings"</span>: []}</div>
+
+</div></div></div>
+
+<!-- ==================== SOLHINT ==================== -->
+<div class="tool-header">
+<h2 style="color:#3fb950">引擎三：Solhint</h2>
+<p>Protofire 出品 · 代码规范检查 · Node.js · 安全 + 风格 + Gas</p>
+</div>
+
+<!-- Section 5 -->
+<div class="section" id="s5">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>5. Solhint 技术原理</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>一句话理解</h3>
+<p>Solhint 是 Solidity 的 ESLint——检查代码风格、最佳实践和部分安全规则。<strong>不做深度漏洞检测</strong>，而是确保代码质量和规范性。</p>
+
+<h3>与 Slither / Mythril 的定位区别</h3>
+
+<div class="diagram">
+检测深度递增 →
+
+<span style="color:#3fb950">Solhint</span>              <span style="color:#f85149">Slither</span>              <span style="color:#d2a8ff">Mythril</span>
+代码风格 + 规范       漏洞模式匹配          深层逻辑漏洞
+─────────────────────────────────────────────────────
+"变量名该大写"       "这里有重入模式"       "攻击者可以用这组
+"require 应加消息"   "返回值没检查"          输入掏空合约"
+"函数顺序不对"       "状态变量被遮蔽"
+─────────────────────────────────────────────────────
+  毫秒级               秒级                  分钟级
+  无误报               低误报                有超时风险
+</div>
+
+<h3>Solhint 的规则分类</h3>
+
+<table>
+<tr><th>类别</th><th>规则数</th><th>检查内容</th><th>示例</th></tr>
+<tr><td><strong>Security</strong></td><td>~15</td><td>安全相关的代码模式</td><td>avoid-tx-origin, avoid-low-level-calls, not-rely-on-time</td></tr>
+<tr><td><strong>Best Practices</strong></td><td>~20</td><td>Solidity 最佳实践</td><td>no-unused-vars, no-empty-blocks, reason-string</td></tr>
+<tr><td><strong>Style Guide</strong></td><td>~25</td><td>代码风格和命名</td><td>func-name-mixedcase, var-name-mixedcase, ordering</td></tr>
+<tr><td><strong>Gas Consumption</strong></td><td>~10</td><td>Gas 相关建议</td><td>gas-custom-errors, gas-calldata-parameters, gas-struct-packing</td></tr>
+</table>
+
+<h3>为什么要用 Solhint</h3>
+
+<div class="good">
+<strong>在你的项目中，Solhint 补充了 Slither/Mythril 不覆盖的层面：</strong><br><br>
+
+1. <strong>Gas 优化规则</strong> — gas-custom-errors、gas-calldata-parameters 等，直接服务于你的"Gas 优化"目标<br>
+2. <strong>代码规范</strong> — 报告中体现代码质量评估（不只是安全），让报告更全面<br>
+3. <strong>最佳实践</strong> — 发现 Slither 不关注的问题，如未使用的变量、空函数体<br>
+4. <strong>运行极快</strong> — 毫秒级完成，对整体分析时间几乎无影响
+</div>
+
+</div></div></div>
+
+<!-- Section 6 -->
+<div class="section" id="s6">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>6. Solhint 安装与使用</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>安装</h3>
+<div class="code"><span class="cm"># Solhint 是 Node.js 工具</span>
+npm install -g solhint
+
+<span class="cm"># 验证</span>
+solhint --version</div>
+
+<h3>配置</h3>
+<div class="code"><span class="cm"># 在项目根目录创建 .solhint.json</span>
+{
+  "extends": "solhint:recommended",
+  "rules": {
+    <span class="cm">// Security</span>
+    "avoid-tx-origin": "error",
+    "avoid-low-level-calls": "warn",
+    "not-rely-on-time": "warn",
+
+    <span class="cm">// Gas</span>
+    "gas-custom-errors": "warn",
+    "gas-calldata-parameters": "warn",
+
+    <span class="cm">// Best Practices</span>
+    "no-unused-vars": "error",
+    "no-empty-blocks": "warn",
+    "reason-string": ["warn", { "maxLength": 64 }],
+
+    <span class="cm">// Style (可以关掉，减少噪音)</span>
+    "func-name-mixedcase": "off",
+    "var-name-mixedcase": "off"
+  }
+}</div>
+
+<h3>基础使用</h3>
+<div class="code"><span class="cm"># ===== 检查整个项目 =====</span>
+solhint "contracts/**/*.sol"
+
+<span class="cm"># ===== 检查单个文件 =====</span>
+solhint contracts/Vault.sol
+
+<span class="cm"># ===== JSON 输出（项目集成用）=====</span>
+solhint "contracts/**/*.sol" -f json
+
+<span class="cm"># ===== 只看错误（不看警告）=====</span>
+solhint "contracts/**/*.sol" -q
+
+<span class="cm"># ===== 自动修复（部分规则支持）=====</span>
+solhint "contracts/**/*.sol" --fix</div>
+
+<h3>JSON 输出结构</h3>
+<div class="code"><span class="cm"># solhint "contracts/**/*.sol" -f json 的输出：</span>
+[
+  {
+    <span class="str">"filePath"</span>: <span class="str">"contracts/Vault.sol"</span>,
+    <span class="str">"messages"</span>: [
+      {
+        <span class="str">"ruleId"</span>: <span class="str">"avoid-low-level-calls"</span>,
+        <span class="str">"severity"</span>: 2,            <span class="cm"># 1=warn, 2=error</span>
+        <span class="str">"message"</span>: <span class="str">"Avoid to use low level calls"</span>,
+        <span class="str">"line"</span>: 49,
+        <span class="str">"column"</span>: 9
+      },
+      {
+        <span class="str">"ruleId"</span>: <span class="str">"gas-custom-errors"</span>,
+        <span class="str">"severity"</span>: 1,
+        <span class="str">"message"</span>: <span class="str">"Use custom errors instead of require with string"</span>,
+        <span class="str">"line"</span>: 46,
+        <span class="str">"column"</span>: 5
+      }
+    ]
+  }
+]</div>
+
+<h3>在项目中集成（Python）</h3>
+<div class="code"><span class="kw">import</span> subprocess
+<span class="kw">import</span> json
+
+<span class="kw">async def</span> <span class="fn">run_solhint</span>(project_path: str) -> dict:
+    <span class="str">"""调用 Solhint 检查代码规范"""</span>
+    <span class="kw">try</span>:
+        result = subprocess.run(
+            [
+                <span class="str">"solhint"</span>,
+                f<span class="str">"{project_path}/contracts/**/*.sol"</span>,
+                <span class="str">"-f"</span>, <span class="str">"json"</span>,
+            ],
+            capture_output=<span class="kw">True</span>,
+            text=<span class="kw">True</span>,
+            timeout=<span class="str">30</span>,
+        )
+
+        files = json.loads(result.stdout) <span class="kw">if</span> result.stdout <span class="kw">else</span> []
+
+        findings = []
+        severity_map = {1: <span class="str">"Low"</span>, 2: <span class="str">"Medium"</span>}
+
+        <span class="kw">for</span> file_result <span class="kw">in</span> files:
+            <span class="kw">for</span> msg <span class="kw">in</span> file_result.get(<span class="str">"messages"</span>, []):
+                findings.append({
+                    <span class="str">"tool"</span>: <span class="str">"solhint"</span>,
+                    <span class="str">"id"</span>: msg[<span class="str">"ruleId"</span>],
+                    <span class="str">"severity"</span>: severity_map.get(msg[<span class="str">"severity"</span>], <span class="str">"Info"</span>),
+                    <span class="str">"description"</span>: msg[<span class="str">"message"</span>],
+                    <span class="str">"file"</span>: file_result[<span class="str">"filePath"</span>],
+                    <span class="str">"lines"</span>: [msg[<span class="str">"line"</span>]],
+                })
+
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">True</span>, <span class="str">"findings"</span>: findings}
+
+    <span class="kw">except</span> subprocess.TimeoutExpired:
+        <span class="kw">return</span> {<span class="str">"success"</span>: <span class="kw">False</span>, <span class="str">"error"</span>: <span class="str">"Solhint 超时"</span>}</div>
+
+</div></div></div>
+
+<!-- Section 7: 三引擎协同 -->
+<div class="section" id="s7">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>7. 三引擎协同：在项目中如何配合</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>执行策略</h3>
+
+<div class="diagram">
+合约代码
+   │
+   ├─→ <span style="color:#f85149">Slither</span> ─────→ ~3 秒  ──→ 漏洞模式检测结果 ───┐
+   │   (静态分析)                                           │
+   │                                                        │
+   ├─→ <span style="color:#3fb950">Solhint</span> ─────→ ~0.5 秒 ──→ 代码规范检查结果 ───┤  并行执行
+   │   (Linter)                                             │
+   │                                                        │
+   └─→ <span style="color:#d2a8ff">Mythril</span> ─────→ ~60 秒  ──→ 深层逻辑漏洞结果 ───┘
+       (符号执行)                                            │
+                                                            ▼
+                                                    ┌──────────────┐
+                                                    │  LLM 整合分析  │
+                                                    └──────────────┘
+
+<span style="color:#f59e0b">关键：三个工具并行执行，总耗时 ≈ Mythril 的耗时（最慢的那个）</span>
+</div>
+
+<h3>统一的 Finding 格式</h3>
+<div class="code"><span class="cm"># 三个工具的输出格式不同，需要统一成一个格式给 LLM</span>
+
+<span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">Finding</span>:
+    tool: str          <span class="cm"># "slither" | "mythril" | "solhint"</span>
+    id: str            <span class="cm"># 检测器/规则 ID</span>
+    severity: str      <span class="cm"># "Critical" | "High" | "Medium" | "Low" | "Info"</span>
+    confidence: str    <span class="cm"># "High" | "Medium" | "Low"（Slither 有，其他默认 High）</span>
+    description: str   <span class="cm"># 问题描述</span>
+    file: str          <span class="cm"># 文件路径</span>
+    lines: list[int]   <span class="cm"># 行号</span>
+
+<span class="cm"># 严重程度映射（统一三个工具的分级标准）</span>
+SEVERITY_MAP = {
+    <span class="cm"># Slither: 已经是 High/Medium/Low/Info</span>
+    <span class="cm"># Mythril: 已经是 High/Medium/Low</span>
+    <span class="cm"># Solhint: 2 → "Medium", 1 → "Low"</span>
+}</div>
+
+<h3>去重逻辑</h3>
+<div class="code"><span class="cm"># Slither 和 Mythril 可能报告同一个漏洞</span>
+<span class="cm"># 需要合并，而不是重复报告</span>
+
+<span class="kw">def</span> <span class="fn">deduplicate_findings</span>(all_findings: list[Finding]) -> list[Finding]:
+    <span class="str">"""按文件+行号+漏洞类型去重，保留多工具确认信息"""</span>
+    grouped = {}
+
+    <span class="kw">for</span> f <span class="kw">in</span> all_findings:
+        <span class="cm"># 用（文件, 行号范围, 漏洞类型）作为 key</span>
+        key = (f.file, tuple(f.lines), classify_vuln_type(f.id))
+
+        <span class="kw">if</span> key <span class="kw">in</span> grouped:
+            <span class="cm"># 已有同一漏洞 → 追加工具来源</span>
+            grouped[key].confirmed_by.append(f.tool)
+            <span class="cm"># 取更高的严重程度</span>
+            grouped[key].severity = max_severity(grouped[key].severity, f.severity)
+        <span class="kw">else</span>:
+            grouped[key] = MergedFinding(
+                confirmed_by=[f.tool],
+                **f.__dict__
+            )
+
+    <span class="kw">return</span> list(grouped.values())
+
+<span class="cm"># 去重后的结果给 LLM 时会标注：</span>
+<span class="cm"># "此漏洞被 Slither + Mythril 同时检出 → 可信度高"</span>
+<span class="cm"># "此问题仅 Solhint 报告 → 属于代码规范建议"</span></div>
+
+<h3>完整的工具扫描节点</h3>
+<div class="code"><span class="kw">import</span> asyncio
+
+<span class="kw">async def</span> <span class="fn">tool_scan_node</span>(state: AnalysisState) -> AnalysisState:
+    <span class="str">"""LangGraph 节点：并行执行三个工具扫描"""</span>
+
+    <span class="cm"># 并行执行三个工具</span>
+    slither_task = run_slither(state[<span class="str">"project_path"</span>])
+    mythril_tasks = [
+        run_mythril(f[<span class="str">"path"</span>])
+        <span class="kw">for</span> f <span class="kw">in</span> state[<span class="str">"sol_files"</span>]
+    ]
+    solhint_task = run_solhint(state[<span class="str">"project_path"</span>])
+
+    <span class="cm"># 等待所有工具完成</span>
+    results = <span class="kw">await</span> asyncio.gather(
+        slither_task,
+        *mythril_tasks,
+        solhint_task,
+        return_exceptions=<span class="kw">True</span>,  <span class="cm"># 某个工具失败不影响其他</span>
+    )
+
+    <span class="cm"># 收集结果</span>
+    state[<span class="str">"slither_results"</span>] = results[0]
+    state[<span class="str">"mythril_results"</span>] = results[1:-1]  <span class="cm"># 多个文件的结果</span>
+    state[<span class="str">"solhint_results"</span>] = results[-1]
+
+    <span class="cm"># 合并 + 去重</span>
+    all_findings = []
+    <span class="kw">for</span> r <span class="kw">in</span> [state[<span class="str">"slither_results"</span>], *state[<span class="str">"mythril_results"</span>], state[<span class="str">"solhint_results"</span>]]:
+        <span class="kw">if</span> isinstance(r, dict) <span class="kw">and</span> r.get(<span class="str">"success"</span>):
+            all_findings.extend(r[<span class="str">"findings"</span>])
+
+    state[<span class="str">"merged_findings"</span>] = deduplicate_findings(all_findings)
+
+    <span class="cm"># 记录 trace</span>
+    state[<span class="str">"trace"</span>].append({
+        <span class="str">"step"</span>: <span class="str">"tool_scan"</span>,
+        <span class="str">"slither_count"</span>: len(state[<span class="str">"slither_results"</span>].get(<span class="str">"findings"</span>, [])),
+        <span class="str">"mythril_count"</span>: sum(len(r.get(<span class="str">"findings"</span>, [])) <span class="kw">for</span> r <span class="kw">in</span> state[<span class="str">"mythril_results"</span>] <span class="kw">if</span> isinstance(r, dict)),
+        <span class="str">"solhint_count"</span>: len(state[<span class="str">"solhint_results"</span>].get(<span class="str">"findings"</span>, [])),
+        <span class="str">"merged_count"</span>: len(state[<span class="str">"merged_findings"</span>]),
+    })
+
+    <span class="kw">return</span> state</div>
+
+</div></div></div>
+
+<!-- Section 8: 动手练习 -->
+<div class="section" id="s8">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>8. 动手练习：用三个工具分析一个漏洞合约</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>Step 1: 创建测试合约</h3>
+<div class="code"><span class="cm">// contracts/VulnerableVault.sol</span>
+<span class="cm">// SPDX-License-Identifier: MIT</span>
+<span class="kw">pragma solidity</span> ^0.8.20;
+
+<span class="kw">contract</span> <span class="fn">VulnerableVault</span> {
+    mapping(address => uint256) <span class="kw">public</span> balances;
+
+    <span class="cm">// 漏洞 1: 重入（Slither + Mythril 应该都能检出）</span>
+    <span class="kw">function</span> <span class="fn">withdraw</span>(uint256 amount) <span class="kw">external</span> {
+        require(balances[msg.sender] >= amount, <span class="str">"Insufficient"</span>);
+        (bool ok, ) = msg.sender.call{value: amount}(<span class="str">""</span>);
+        require(ok, <span class="str">"Transfer failed"</span>);
+        balances[msg.sender] -= amount;
+    }
+
+    <span class="cm">// 漏洞 2: tx.origin 做权限校验（Slither + Solhint 应检出）</span>
+    <span class="kw">function</span> <span class="fn">emergencyWithdraw</span>() <span class="kw">external</span> {
+        require(tx.origin == owner, <span class="str">"Not owner"</span>);
+        payable(msg.sender).transfer(address(this).balance);
+    }
+
+    <span class="cm">// Gas 问题: 应该用 custom error（Solhint 应检出）</span>
+    <span class="cm">// Gas 问题: owner 应该是 immutable</span>
+    address <span class="kw">public</span> owner;
+
+    <span class="kw">constructor</span>() {
+        owner = msg.sender;
+    }
+
+    <span class="kw">function</span> <span class="fn">deposit</span>() <span class="kw">external payable</span> {
+        balances[msg.sender] += msg.value;
+    }
+
+    <span class="cm">// 无用函数（Solhint 应检出 no-empty-blocks）</span>
+    <span class="kw">function</span> <span class="fn">_placeholder</span>() <span class="kw">internal</span> {}
+}</div>
+
+<h3>Step 2: 分别跑三个工具</h3>
+<div class="code"><span class="cm"># 1. Slither</span>
+slither contracts/VulnerableVault.sol
+<span class="cm"># 预期输出：</span>
+<span class="cm">#   reentrancy-eth (High) — withdraw()</span>
+<span class="cm">#   tx-origin (Medium) — emergencyWithdraw()</span>
+<span class="cm">#   immutable-states (Optimization) — owner</span>
+
+<span class="cm"># 2. Mythril</span>
+myth analyze contracts/VulnerableVault.sol --solv 0.8.20 -t 2
+<span class="cm"># 预期输出：</span>
+<span class="cm">#   SWC-107 Reentrancy (High) — withdraw()</span>
+<span class="cm">#   SWC-105 Unprotected Ether Withdrawal (High) — emergencyWithdraw()</span>
+
+<span class="cm"># 3. Solhint</span>
+solhint contracts/VulnerableVault.sol
+<span class="cm"># 预期输出：</span>
+<span class="cm">#   avoid-tx-origin (error) — emergencyWithdraw()</span>
+<span class="cm">#   avoid-low-level-calls (warn) — withdraw()</span>
+<span class="cm">#   gas-custom-errors (warn) — require strings</span>
+<span class="cm">#   no-empty-blocks (warn) — _placeholder()</span></div>
+
+<h3>Step 3: 对比三个工具的结果</h3>
+
+<table>
+<tr><th>漏洞/问题</th><th>Slither</th><th>Mythril</th><th>Solhint</th></tr>
+<tr><td>重入攻击 (withdraw)</td><td style="color:#3fb950">✅ reentrancy-eth</td><td style="color:#3fb950">✅ SWC-107</td><td>⚠️ avoid-low-level-calls</td></tr>
+<tr><td>tx.origin 权限</td><td style="color:#3fb950">✅ tx-origin</td><td>✅ SWC-105</td><td style="color:#3fb950">✅ avoid-tx-origin</td></tr>
+<tr><td>owner 应为 immutable</td><td style="color:#3fb950">✅ immutable-states</td><td>—</td><td>—</td></tr>
+<tr><td>require string → custom error</td><td>—</td><td>—</td><td style="color:#3fb950">✅ gas-custom-errors</td></tr>
+<tr><td>空函数体</td><td>—</td><td>—</td><td style="color:#3fb950">✅ no-empty-blocks</td></tr>
+</table>
+
+<div class="good">
+<strong>这就是三引擎互补的价值：</strong><br>
+· 重入攻击：Slither + Mythril 双重确认，可信度最高<br>
+· tx.origin：三个工具都检出，全面覆盖<br>
+· Gas 优化：只有 Slither（immutable）和 Solhint（custom error）关注<br>
+· 任何单一工具都会漏掉部分问题
+</div>
+
+</div></div></div>
+
+</div>
+
+<script>
+document.querySelectorAll('.sh').forEach(el => {
+    el.addEventListener('click', () => {});
+});
+</script>
+</body>
+</html>

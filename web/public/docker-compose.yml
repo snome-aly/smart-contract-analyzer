@@ -1,0 +1,58 @@
+# Smart Contract Security Analyzer — Docker Compose (pre-built images)
+#
+# Quick start:
+#   1. Copy env.example to .env and fill in your API keys
+#   2. docker compose up -d
+#   3. Open http://localhost:8926  (or http://localhost:${PORT} if you changed it)
+#
+# Images: https://hub.docker.com/u/snome
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis-data:/data
+
+  web:
+    image: snome/scsa-web:latest
+    environment:
+      REDIS_URL: redis://redis:6379
+      REPORT_DIR: /app/reports
+      PORT: "3000"
+      ENABLE_GIT_INPUT: "true"
+      ENABLE_LOCAL_INPUT: "true"
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-8926}:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - reports:/app/reports
+
+  engine:
+    image: snome/scsa-engine:latest
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      REPORT_DIR: /app/reports
+      TRACE_DIR: /app/traces
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - reports:/app/reports
+      - traces:/app/traces
+
+volumes:
+  redis-data:
+  reports:
+  traces:

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "workspace": {
+    "name": "smart-contract-analyzer",
+    "createdAt": 1774362231060,
+    "preset": "starter"
+  },
+  "authorizedRoots": [
+    "/Users/snome/ai/smart-contract-analyzer"
+  ],
+  "reload": null
+}

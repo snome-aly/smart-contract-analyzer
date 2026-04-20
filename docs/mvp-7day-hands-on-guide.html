@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10天实操手册 — 智能合约安全分析器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0a0e17;color:#c9d1d9;line-height:1.8}
+.container{max-width:1020px;margin:0 auto;padding:20px}
+h1{text-align:center;font-size:2em;background:linear-gradient(135deg,#f85149,#f59e0b,#3fb950);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:30px 0 10px}
+.subtitle{text-align:center;color:#8b949e;margin-bottom:40px;font-size:.95em}
+.section{margin-bottom:16px}
+.sh{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.sh:hover{border-color:#f85149}
+.sh h2{font-size:1.12em;color:#e6edf3}
+.arrow{color:#f85149;font-size:1.2em;transition:transform .3s}
+.section.open .arrow{transform:rotate(90deg)}
+.sc{max-height:0;overflow:hidden;transition:max-height .5s ease}
+.section.open .sc{max-height:none}
+.sp{padding:20px;background:#0d1117;border:1px solid #30363d;border-top:none;border-radius:0 0 10px 10px}
+.code{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin:12px 0;overflow-x:auto;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.85em;line-height:1.7;color:#e6edf3;white-space:pre}
+.cm{color:#8b949e;font-style:italic}
+.kw{color:#ff7b72}
+.str{color:#a5d6ff}
+.fn{color:#d2a8ff}
+.hl{color:#f85149;font-weight:bold}
+.note{background:#1e2a2e;border-left:4px solid #58a6ff;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.warn{background:#2a1e1e;border-left:4px solid #f85149;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.good{background:#1e2a1e;border-left:4px solid #3fb950;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.why{background:#2a2a1e;border-left:4px solid #f59e0b;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.dep{background:#1e1e2a;border-left:4px solid #d2a8ff;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.diagram{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:20px;margin:16px 0;text-align:center;font-family:monospace;font-size:.83em;line-height:1.6;color:#8b949e;white-space:pre;overflow-x:auto}
+p{margin:10px 0}
+ul,ol{margin:10px 0 10px 20px}
+li{margin:6px 0}
+strong{color:#e6edf3}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+th,td{border:1px solid #30363d;padding:10px 14px;text-align:left;font-size:.88em}
+th{background:#161b22;color:#f85149}
+td{background:#0d1117}
+h3{color:#e6edf3;margin:18px 0 8px;font-size:1.05em}
+h4{color:#c9d1d9;margin:14px 0 6px;font-size:.98em}
+.day-tag{display:inline-block;padding:3px 12px;border-radius:12px;font-size:.82em;font-weight:bold;margin:2px}
+.d1{background:#1a2744;color:#58a6ff;border:1px solid #1f3a6e}
+.d2{background:#2a1a44;color:#d2a8ff;border:1px solid #3a1f6e}
+.d3{background:#1a3a2a;color:#3fb950;border:1px solid #1f6e3a}
+.d4{background:#3a2a1a;color:#f59e0b;border:1px solid #6e4a1f}
+.d5{background:#3a1a1a;color:#f85149;border:1px solid #6e1f1f}
+.d6{background:#1a3a3a;color:#39d353;border:1px solid #1f6e6e}
+.d7{background:#2a2a3a;color:#bc8cff;border:1px solid #4a3f6e}
+.d8{background:#1a3344;color:#79c0ff;border:1px solid #1f4a6e}
+.d9{background:#3a2a2a;color:#ffa198;border:1px solid #6e3a2a}
+.d10{background:#2a3a1a;color:#7ee787;border:1px solid #3a6e1f}
+.phase-label{display:inline-block;padding:4px 14px;border-radius:16px;font-size:.82em;font-weight:bold;margin:4px 0}
+.phase-mvp{background:#1a2744;color:#58a6ff;border:1px solid #1f3a6e}
+.phase-web{background:#2a1a1a;color:#ffa198;border:1px solid #6e2a1a}
+.check{display:inline-block;width:18px;height:18px;border:2px solid #3fb950;border-radius:4px;text-align:center;line-height:14px;font-size:12px;margin-right:6px;color:#3fb950;vertical-align:middle}
+.overview-flow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:16px 0}
+.overview-flow .day-box{padding:10px 16px;border-radius:8px;text-align:center;font-size:.85em;border:1px solid #30363d;min-width:120px}
+.overview-flow .arrow-right{color:#f85149;font-size:1.4em}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>10天完整实操手册</h1>
+<p class="subtitle">Smart Contract Security Analyzer — Day 1-7 核心引擎 MVP + Day 8-10 Docker & Web 服务化</p>
+
+<!-- ==================== 总览 ==================== -->
+<div class="section open" id="s0">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>📋 总览：10天依赖关系图</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>两个阶段</h3>
+<p><span class="phase-label phase-mvp">Phase 1: Day 1-7 核心引擎 MVP</span> 先造一台能跑的车——分析引擎本地跑通，CLI 验证质量。</p>
+<p><span class="phase-label phase-web">Phase 2: Day 8-10 Docker + Next.js 全栈服务化</span> 再给车装上外壳和展厅——容器化、Next.js 全栈（API + 前端 + BullMQ 任务队列），用户零配置使用。</p>
+
+<h3>核心原则：自底向上构建</h3>
+<p>整个项目的搭建遵循一个核心思路：<strong>先有零件，再有组装，然后品控，最后包装上线</strong>。就像造一辆车——先做发动机和轮子（Day 1-2），装配到底盘上（Day 3），调教驾驶体验（Day 4-5），加上仪表盘（Day 6），上测试跑道验收（Day 7），然后装进集装箱方便运输（Day 8），开一个对外门店接待客户（Day 9-10）。</p>
+
+<div class="diagram">
+<span style="color:#58a6ff">═══════════════ Phase 1: 核心引擎 MVP (Day 1-7) ═══════════════</span>
+
+Day 1: 地基           Day 2: 零件            Day 3: 组装
+┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│ 项目结构      │    │ 7个MCP工具    │    │ LangGraph    │
+│ 环境安装      │───▶│ 每个独立可测  │───▶│ 完整流水线    │
+│ 状态定义      │    │ 标准化输出    │    │ 两条路径跑通  │
+└──────────────┘    └──────────────┘    └──────┬───────┘
+                                               │
+                    ┌──────────────────────────┘
+                    ▼
+Day 4: 大脑          Day 5: 外壳            Day 6: 仪表盘
+┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│ Prompt 工程   │    │ 报告生成器    │    │ Tracing      │
+│ 安全+Gas分析  │───▶│ Markdown报告  │───▶│ Checkpoint   │
+│ 质量调优      │    │ 结构化模板    │    │ 可观测可恢复  │
+└──────────────┘    └──────────────┘    └──────┬───────┘
+                                               │
+                                               ▼
+                                        Day 7: 测试跑道
+                                        ┌──────────────┐
+                                        │ Eval 评估集   │
+                                        │ 首份回归报告  │
+                                        │ 质量基线      │
+                                        └──────┬───────┘
+                                               │
+<span style="color:#ffa198">═══════════════ Phase 2: Docker + Web 服务化 (Day 8-10) ════════</span>
+                                               │
+                                               ▼
+Day 8: 集装箱         Day 9: 全栈 API         Day 10: 门店
+┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+│ Dockerfile   │    │ Next.js API  │    │ React 页面    │
+│ docker-compose│───▶│ BullMQ 队列  │───▶│ 实时进度 SSE  │
+│ 引擎+Next.js  │    │ Git clone    │    │ 报告渲染/下载  │
+└──────────────┘    └──────────────┘    └──────────────┘
+</div>
+
+<h3>依赖关系说明</h3>
+<table>
+<tr><th>天</th><th>依赖于</th><th>为什么必须这个顺序</th></tr>
+<tr><td><span class="day-tag d1">Day 1</span></td><td>无</td><td>地基工程，所有后续工作的前提</td></tr>
+<tr><td><span class="day-tag d2">Day 2</span></td><td>Day 1</td><td>工具代码需要放入 Day 1 建好的目录结构，需要 Day 1 安装的环境</td></tr>
+<tr><td><span class="day-tag d3">Day 3</span></td><td>Day 1 + Day 2</td><td>LangGraph 节点函数需要调用 Day 2 的工具，状态结构来自 Day 1</td></tr>
+<tr><td><span class="day-tag d4">Day 4</span></td><td>Day 3</td><td>Prompt 调优需要在完整流水线中看到实际效果，不能脱离管道单独调</td></tr>
+<tr><td><span class="day-tag d5">Day 5</span></td><td>Day 4</td><td>报告模板需要真实的 LLM 分析结果来填充，否则不知道报告该长什么样</td></tr>
+<tr><td><span class="day-tag d6">Day 6</span></td><td>Day 3</td><td>Tracing 和 Checkpoint 是给已运行的图加"仪表盘"，图必须先能跑</td></tr>
+<tr><td><span class="day-tag d7">Day 7</span></td><td>Day 5</td><td>Eval 要验证"输入合约→输出报告"的端到端质量，报告必须先完成</td></tr>
+<tr><td><span class="day-tag d8">Day 8</span></td><td>Day 7（全部 MVP）</td><td>Docker 打包前提是本地一切正常。同时初始化 Next.js 项目骨架</td></tr>
+<tr><td><span class="day-tag d9">Day 9</span></td><td>Day 8</td><td>Next.js API Routes + BullMQ 任务队列，容器间通信必须先跑通</td></tr>
+<tr><td><span class="day-tag d10">Day 10</span></td><td>Day 9</td><td>React 前端页面调用 Day 9 的 API，SSE 实时推送进度</td></tr>
+</table>
+
+<div class="warn">
+<strong>⚠️ 反面教训：不要跳过依赖</strong><br>
+常见错误 1：直接从 Day 3 开始写 LangGraph 图，边写图边写工具。结果是接口不匹配反复返工。<strong>Day 2 先把每个工具做到独立可测、输出稳定，Day 3 组装时才会顺利。</strong><br>
+常见错误 2：MVP 还没调通就急着做 Docker + Web。结果是在容器里调试分析逻辑，每次改代码都要重新 build 镜像，效率极低。<strong>Day 1-7 在本地把引擎调好，Day 8 只是"装箱"。</strong>
+</div>
+
+</div></div></div>
+
+<!-- ==================== Day 1 ==================== -->
+<div class="section" id="s1">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d1">Day 1</span> 项目脚手架 + 环境搭建</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：项目能跑一个 hello-world 级别的 LangGraph 图</h3>
+
+<div class="why">
+<strong>🤔 为什么第一天只搭骨架？</strong><br>
+Agent 项目和普通 Web 项目不同，它依赖大量外部工具（Slither、Mythril、Solhint、Foundry、Etherscan API），每个都可能有环境问题。如果不在第一天解决环境问题，后面写完代码却跑不起来，调试成本极高。另外，先定义 State 数据结构，相当于定义了"数据在管道中流动的契约"，后续所有人（所有节点函数）都按这个契约来写，减少集成冲突。
+</div>
+
+<h3>Step 1：创建项目 + 初始化</h3>
+
+<div class="code"><span class="cm"># 1.1 创建项目目录</span>
+<span class="kw">mkdir</span> smart-contract-analyzer && <span class="kw">cd</span> smart-contract-analyzer
+<span class="kw">git init</span>
+
+<span class="cm"># 1.2 用 uv 初始化 Python 项目（推荐，比 pip 快 10-100 倍）</span>
+<span class="cm"># 如果没有 uv：curl -LsSf https://astral.sh/uv/install.sh | sh</span>
+<span class="kw">uv init</span> --python 3.11
+<span class="kw">uv venv</span>
+<span class="kw">source</span> .venv/bin/activate
+
+<span class="cm"># 1.3 安装核心 Python 依赖</span>
+<span class="kw">uv add</span> langgraph langchain-openai langchain-core python-dotenv httpx
+
+<span class="cm"># 1.4 创建目录结构</span>
+<span class="kw">mkdir -p</span> src/{graph,tools,prompts,report/templates,tracing}
+<span class="kw">mkdir -p</span> eval/{contracts,reports}
+<span class="kw">mkdir -p</span> test_contracts
+<span class="kw">touch</span> src/__init__.py src/graph/__init__.py src/tools/__init__.py
+<span class="kw">touch</span> src/prompts/__init__.py src/report/__init__.py src/tracing/__init__.py</div>
+
+<div class="why">
+<strong>🤔 为什么用 uv 而不是 pip？</strong><br>
+uv 是 Rust 写的 Python 包管理器，速度极快，而且内置虚拟环境管理。在 Agent 项目中你会频繁安装/更新包，uv 节省大量等待时间。如果你更习惯用 pip + venv 也完全可以，只是慢一些。
+</div>
+
+<h3>Step 2：安装外部工具</h3>
+
+<div class="code"><span class="cm"># 2.1 安装 Slither（Python 包）</span>
+<span class="kw">uv add</span> slither-analyzer
+<span class="cm"># 验证</span>
+<span class="kw">slither --version</span>
+
+<span class="cm"># 2.2 安装 Mythril（Python 包）</span>
+<span class="kw">uv add</span> mythril
+<span class="cm"># 验证</span>
+<span class="kw">myth version</span>
+
+<span class="cm"># 2.3 安装 Solhint（Node.js 包，需要先有 Node.js）</span>
+<span class="kw">npm install -g</span> solhint
+<span class="cm"># 验证</span>
+<span class="kw">solhint --version</span>
+
+<span class="cm"># 2.4 安装 Foundry（Solidity 编译 + 测试框架）</span>
+<span class="kw">curl -L</span> https://foundry.paradigm.xyz | bash
+<span class="kw">foundryup</span>
+<span class="cm"># 验证</span>
+<span class="kw">forge --version</span>
+<span class="kw">solc --version</span></div>
+
+<div class="warn">
+<strong>⚠️ 常见坑</strong><br>
+• Mythril 安装可能因为 z3-solver 编译很慢（5-10分钟），耐心等待。<br>
+• Slither 和 Mythril 对 solc 版本敏感。推荐用 <code>solc-select</code> 管理多版本：<code>pip install solc-select && solc-select install 0.8.20 && solc-select use 0.8.20</code><br>
+• Solhint 是 Node.js 工具，如果你没有 Node.js 环境，先装：<code>curl -fsSL https://fnm.vercel.app/install | bash && fnm install 20</code>
+</div>
+
+<h3>Step 3：配置环境变量</h3>
+
+<div class="code"><span class="cm"># 创建 .env.example（提交到 git）和 .env（不提交）</span>
+<span class="kw">cat</span> > .env.example << 'EOF'
+<span class="cm"># Etherscan API（去 etherscan.io 免费申请）</span>
+ETHERSCAN_API_KEY=your_etherscan_api_key
+
+<span class="cm"># OpenAI API（用于 LLM 分析）</span>
+OPENAI_API_KEY=your_openai_api_key
+
+<span class="cm"># 可选：其他 LLM 提供商</span>
+# ANTHROPIC_API_KEY=your_anthropic_api_key
+EOF
+
+<span class="kw">cp</span> .env.example .env
+<span class="cm"># 然后编辑 .env，填入你的真实 API Key</span>
+
+<span class="cm"># 在 .gitignore 中排除 .env</span>
+<span class="kw">echo</span> ".env" >> .gitignore
+<span class="kw">echo</span> ".venv/" >> .gitignore
+<span class="kw">echo</span> "__pycache__/" >> .gitignore</div>
+
+<div class="why">
+<strong>🤔 为什么 Etherscan API Key 放在 Day 1？</strong><br>
+因为 Day 2 要开发 etherscan_get_source 工具，需要真实调用 API 来测试。Etherscan 免费版每秒 5 次调用、每天 10 万次，完全够用。申请只需注册账号，几分钟搞定。<strong>不要等到 Day 2 才去申请，会打断你的工具开发节奏。</strong>
+</div>
+
+<h3>Step 4：定义 State 数据结构</h3>
+
+<div class="code"><span class="cm"># src/graph/state.py</span>
+<span class="kw">from</span> typing <span class="kw">import</span> TypedDict, Literal, Annotated
+<span class="kw">from</span> operator <span class="kw">import</span> add
+
+<span class="kw">class</span> <span class="fn">AnalysisState</span>(TypedDict):
+    <span class="str">"""整个分析流程的状态容器。
+
+    设计思路：
+    - 每个节点函数从 state 读取输入，处理后把结果写回 state
+    - state 就像一条流水线上的"传送带"，承载着数据在节点间流转
+    - 字段顺序反映了数据产生的先后顺序
+    """</span>
+
+    <span class="cm"># ---- 输入层（由用户提供，input_router 节点读取）----</span>
+    input_type: Literal[<span class="str">"local"</span>, <span class="str">"onchain"</span>]   <span class="cm"># 本地项目 or 链上合约</span>
+    input_path: str                                <span class="cm"># 本地路径 or 合约地址</span>
+    network: Literal[<span class="str">"mainnet"</span>, <span class="str">"sepolia"</span>]       <span class="cm"># 目标网络（链上模式用）</span>
+    target_files: list[str] | None                 <span class="cm"># 指定文件 or None=全项目</span>
+
+    <span class="cm"># ---- 预处理层（load/fetch + prepare 节点产出）----</span>
+    sol_files: list[dict]         <span class="cm"># [{path, content, dependencies}]</span>
+    analysis_order: list[str]     <span class="cm"># 按依赖排序的分析顺序</span>
+    current_file_index: int       <span class="cm"># checkpoint 恢复用：当前分析到第几个文件</span>
+
+    <span class="cm"># ---- 工具扫描层（tool_scan 节点产出）----</span>
+    slither_results: dict         <span class="cm"># Slither 标准化输出</span>
+    mythril_results: dict         <span class="cm"># Mythril 标准化输出</span>
+    solhint_results: dict         <span class="cm"># Solhint 标准化输出</span>
+
+    <span class="cm"># ---- LLM 分析层（llm_analyze + gas_analyze 节点产出）----</span>
+    file_analyses: list[dict]     <span class="cm"># 逐文件的 LLM 深度分析结果</span>
+    gas_analysis: dict            <span class="cm"># Gas 优化建议</span>
+
+    <span class="cm"># ---- 输出层（generate_report 节点产出）----</span>
+    report: str                   <span class="cm"># 最终 Markdown 报告</span>
+    summary: dict                 <span class="cm"># 结构化摘要（评级、统计、关键发现）</span>
+
+    <span class="cm"># ---- 追踪层（所有节点都会追加）----</span>
+    trace: Annotated[list[dict], add]  <span class="cm"># 用 Annotated+add 让 trace 自动追加而非覆盖</span></div>
+
+<div class="why">
+<strong>🤔 为什么 State 要在 Day 1 定义？</strong><br>
+State 是整个 Agent 的"数据契约"。Day 2 开发工具时，每个工具的输出格式要匹配 State 中对应字段的类型。Day 3 写图节点时，每个节点知道该从 State 读什么、往 State 写什么。<strong>先定义 State = 先画接口协议，后续开发不会因为数据格式不统一而反复返工。</strong>
+</div>
+
+<div class="note">
+<strong>💡 Annotated[list[dict], add] 是什么？</strong><br>
+LangGraph 的特殊语法。普通字段赋值是"覆盖"，但 trace 我们希望每个节点都"追加"自己的记录，不是覆盖前面的。<code>Annotated[list[dict], add]</code> 告诉 LangGraph：每次写入 trace 字段时，把新值 append 到已有列表上，而不是替换。
+</div>
+
+<h3>Step 5：写一个 hello-world 级别的图</h3>
+
+<div class="code"><span class="cm"># src/graph/graph.py</span>
+<span class="kw">from</span> langgraph.graph <span class="kw">import</span> StateGraph, END
+<span class="kw">from</span> .state <span class="kw">import</span> AnalysisState
+
+<span class="cm"># 先写两个最简单的占位节点，验证图能跑通</span>
+<span class="kw">def</span> <span class="fn">input_router</span>(state: AnalysisState) -> dict:
+    <span class="str">"""根据 input_type 决定走哪条路径"""</span>
+    print(f<span class="str">"[input_router] 收到输入: type={state['input_type']}, path={state['input_path']}"</span>)
+    <span class="kw">return</span> {<span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"input_router"</span>, <span class="str">"status"</span>: <span class="str">"done"</span>}]}
+
+<span class="kw">def</span> <span class="fn">placeholder_report</span>(state: AnalysisState) -> dict:
+    <span class="str">"""占位：直接输出一个假报告"""</span>
+    print(<span class="str">"[report] 生成占位报告"</span>)
+    <span class="kw">return</span> {
+        <span class="str">"report"</span>: <span class="str">"# 安全分析报告\n\n这是一个占位报告，图已跑通！"</span>,
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"report"</span>, <span class="str">"status"</span>: <span class="str">"done"</span>}],
+    }
+
+<span class="cm"># 构建图</span>
+<span class="kw">def</span> <span class="fn">build_graph</span>():
+    graph = StateGraph(AnalysisState)
+
+    <span class="cm"># 添加节点</span>
+    graph.add_node(<span class="str">"input_router"</span>, input_router)
+    graph.add_node(<span class="str">"report"</span>, placeholder_report)
+
+    <span class="cm"># 添加边</span>
+    graph.set_entry_point(<span class="str">"input_router"</span>)
+    graph.add_edge(<span class="str">"input_router"</span>, <span class="str">"report"</span>)
+    graph.add_edge(<span class="str">"report"</span>, END)
+
+    <span class="kw">return</span> graph.compile()
+
+<span class="cm"># 测试入口</span>
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    app = build_graph()
+    result = app.invoke({
+        <span class="str">"input_type"</span>: <span class="str">"local"</span>,
+        <span class="str">"input_path"</span>: <span class="str">"./test_contracts"</span>,
+        <span class="str">"network"</span>: <span class="str">"mainnet"</span>,
+        <span class="str">"target_files"</span>: None,
+        <span class="str">"sol_files"</span>: [],
+        <span class="str">"analysis_order"</span>: [],
+        <span class="str">"current_file_index"</span>: 0,
+        <span class="str">"slither_results"</span>: {},
+        <span class="str">"mythril_results"</span>: {},
+        <span class="str">"solhint_results"</span>: {},
+        <span class="str">"file_analyses"</span>: [],
+        <span class="str">"gas_analysis"</span>: {},
+        <span class="str">"report"</span>: <span class="str">""</span>,
+        <span class="str">"summary"</span>: {},
+        <span class="str">"trace"</span>: [],
+    })
+    print(<span class="str">"\n=== 报告 ==="</span>)
+    print(result[<span class="str">"report"</span>])
+    print(<span class="str">"\n=== Trace ==="</span>)
+    print(result[<span class="str">"trace"</span>])</div>
+
+<div class="code"><span class="cm"># 运行验证</span>
+<span class="kw">python -m</span> src.graph.graph
+
+<span class="cm"># 期望输出：</span>
+<span class="cm"># [input_router] 收到输入: type=local, path=./test_contracts</span>
+<span class="cm"># [report] 生成占位报告</span>
+<span class="cm"># === 报告 ===</span>
+<span class="cm"># # 安全分析报告</span>
+<span class="cm"># </span>
+<span class="cm"># 这是一个占位报告，图已跑通！</span>
+<span class="cm"># === Trace ===</span>
+<span class="cm"># [{'node': 'input_router', 'status': 'done'}, {'node': 'report', 'status': 'done'}]</span></div>
+
+<div class="why">
+<strong>🤔 为什么 Day 1 就写图，而且只写 hello-world？</strong><br>
+两个原因：<br>
+1. <strong>验证环境：</strong>如果 langgraph 安装有问题、import 报错，现在发现最便宜。<br>
+2. <strong>理解骨架：</strong>从一个最简单的 2 节点图开始，你能清楚地看到 LangGraph 的核心模式 —— StateGraph + add_node + add_edge + compile + invoke。后续 Day 3 在这个骨架上加节点，心里有底。
+</div>
+
+<h3>Step 6：准备测试合约</h3>
+
+<div class="code"><span class="cm"># test_contracts/VulnerableVault.sol</span>
+<span class="cm"># 一个包含经典漏洞的合约，Day 2 测试工具时用</span>
+
+<span class="kw">// SPDX-License-Identifier: MIT</span>
+<span class="kw">pragma solidity</span> ^0.8.20;
+
+contract VulnerableVault {
+    mapping(address => uint256) public balances;
+
+    <span class="cm">// 漏洞1: 重入攻击（先转账后更新余额）</span>
+    function withdraw() external {
+        uint256 amount = balances[msg.sender];
+        require(amount > 0, "No balance");
+        (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
+        balances[msg.sender] = 0;  <span class="cm">// ← 状态更新在外部调用之后！</span>
+    }
+
+    <span class="cm">// 漏洞2: 缺少访问控制</span>
+    function emergencyWithdraw(address to) external {
+        payable(to).transfer(address(this).balance);
+    }
+
+    <span class="cm">// Gas 问题: 循环中的 storage 读写</span>
+    uint256[] public allDeposits;
+    function sumDeposits() external view returns (uint256 total) {
+        for (uint256 i = 0; i < allDeposits.length; i++) {
+            total += allDeposits[i];  <span class="cm">// ← 每次循环读 storage</span>
+        }
+    }
+
+    function deposit() external payable {
+        balances[msg.sender] += msg.value;
+        allDeposits.push(msg.value);
+    }
+
+    receive() external payable {}
+}</div>
+
+<h3>Day 1 交付检查清单</h3>
+<p>
+<span class="check">✓</span> 项目目录结构完整（src/graph, src/tools, src/prompts, eval 等）<br>
+<span class="check">✓</span> Python 虚拟环境激活，核心依赖安装成功<br>
+<span class="check">✓</span> slither --version / myth version / solhint --version / forge --version 均正常<br>
+<span class="check">✓</span> .env 文件中 Etherscan 和 OpenAI API Key 已填写<br>
+<span class="check">✓</span> AnalysisState 已定义在 src/graph/state.py<br>
+<span class="check">✓</span> hello-world 图能跑通：python -m src.graph.graph 输出正常<br>
+<span class="check">✓</span> test_contracts/VulnerableVault.sol 已创建
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 2 ==================== -->
+<div class="section" id="s2">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d2">Day 2</span> MCP 工具开发</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：7个工具全部独立可调用，输出标准化 JSON</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 1 的环境必须全部就绪（Slither/Mythril/Solhint/Foundry 安装成功 + API Key 配置完成）
+</div>
+
+<div class="why">
+<strong>🤔 为什么叫"MCP 工具"？</strong><br>
+MCP（Model Context Protocol）是 Anthropic 提出的协议，让 LLM 能标准化地调用外部工具。在我们的项目中，每个分析工具（Slither、Mythril 等）都被封装成一个函数，输入输出严格定义，LangGraph 节点通过调用这些函数来获取分析结果。你可以理解为：<strong>MCP 工具 = Agent 的"手和脚"</strong>，Agent 的"大脑"（LLM）通过这些工具与外部世界交互。
+</div>
+
+<h3>开发顺序（有讲究）</h3>
+
+<div class="diagram">
+推荐顺序:
+
+1. local_file_reader    ← 最简单，读文件，先热手
+2. project_scanner      ← 在 1 的基础上扫描整个项目
+3. etherscan_get_source ← 网络请求，独立于前两个
+4. slither_scan         ← 核心分析工具 #1
+5. mythril_scan         ← 核心分析工具 #2
+6. solhint_scan         ← 核心分析工具 #3
+7. forge_gas_report     ← 需要项目有测试才能用
+
+为什么这个顺序？
+• 1-2 是"数据输入工具"，最简单，建立信心
+• 3 是"网络工具"，独立逻辑，可和 1-2 并行开发
+• 4-6 是"分析引擎"，复杂度递增（Slither > Mythril > Solhint）
+• 7 依赖完整 Foundry 项目结构，放最后
+</div>
+
+<h3>核心模式：每个工具的标准结构</h3>
+
+<div class="code"><span class="cm"># 每个工具函数遵循相同模式：</span>
+<span class="kw">async def</span> <span class="fn">tool_name</span>(input_params) -> dict:
+    <span class="str">"""
+    返回值永远是 dict，包含：
+    - success: bool       是否执行成功
+    - data: Any           成功时的结果数据
+    - error: str | None   失败时的错误信息
+    - metadata: dict      执行元数据（耗时等）
+    """</span>
+    <span class="kw">import</span> time
+    start = time.time()
+
+    <span class="kw">try</span>:
+        <span class="cm"># ... 具体逻辑 ...</span>
+        <span class="kw">return</span> {
+            <span class="str">"success"</span>: True,
+            <span class="str">"data"</span>: result,
+            <span class="str">"error"</span>: None,
+            <span class="str">"metadata"</span>: {<span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}
+        }
+    <span class="kw">except</span> Exception <span class="kw">as</span> e:
+        <span class="kw">return</span> {
+            <span class="str">"success"</span>: False,
+            <span class="str">"data"</span>: None,
+            <span class="str">"error"</span>: str(e),
+            <span class="str">"metadata"</span>: {<span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}
+        }</div>
+
+<div class="why">
+<strong>🤔 为什么统一返回格式？</strong><br>
+Day 3 写 LangGraph 节点时，<code>tool_scan</code> 节点要并行调用三个分析引擎然后合并结果。如果每个工具返回格式不同，合并逻辑会很混乱。统一格式意味着：<strong>不管哪个工具，我都用 <code>result["success"]</code> 判断成功/失败，用 <code>result["data"]</code> 取结果。</strong>
+</div>
+
+<h3>工具 1-2：文件工具（src/tools/file_loader.py）</h3>
+
+<div class="code"><span class="cm"># src/tools/file_loader.py</span>
+<span class="kw">import</span> os, re
+
+<span class="kw">async def</span> <span class="fn">local_file_reader</span>(file_path: str) -> dict:
+    <span class="str">"""读取单个 .sol 文件的内容"""</span>
+    <span class="kw">try</span>:
+        <span class="kw">with</span> open(file_path, <span class="str">"r"</span>) <span class="kw">as</span> f:
+            content = f.read()
+
+        <span class="cm"># 提取 import 依赖</span>
+        imports = re.findall(r'import\s+["\'](.+?)["\']', content)
+        imports += re.findall(r'import\s+\{[^}]+\}\s+from\s+["\'](.+?)["\']', content)
+
+        <span class="cm"># 提取 pragma 版本</span>
+        pragma = re.search(r'pragma solidity\s+(.+?);', content)
+
+        <span class="kw">return</span> {
+            <span class="str">"success"</span>: True,
+            <span class="str">"data"</span>: {
+                <span class="str">"path"</span>: file_path,
+                <span class="str">"content"</span>: content,
+                <span class="str">"imports"</span>: imports,
+                <span class="str">"solidity_version"</span>: pragma.group(1) <span class="kw">if</span> pragma <span class="kw">else</span> None,
+                <span class="str">"size_bytes"</span>: len(content.encode()),
+            },
+            <span class="str">"error"</span>: None,
+        }
+    <span class="kw">except</span> FileNotFoundError:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: f<span class="str">"文件不存在: {file_path}"</span>}
+
+<span class="kw">async def</span> <span class="fn">project_scanner</span>(project_path: str) -> dict:
+    <span class="str">"""扫描项目目录，找到所有 .sol 文件并构建依赖图"""</span>
+    sol_files = []
+
+    <span class="kw">for</span> root, dirs, files <span class="kw">in</span> os.walk(project_path):
+        <span class="cm"># 跳过 node_modules 和 lib（依赖库不分析）</span>
+        dirs[:] = [d <span class="kw">for</span> d <span class="kw">in</span> dirs <span class="kw">if</span> d <span class="kw">not in</span> (<span class="str">"node_modules"</span>, <span class="str">"lib"</span>, <span class="str">".git"</span>)]
+        <span class="kw">for</span> f <span class="kw">in</span> files:
+            <span class="kw">if</span> f.endswith(<span class="str">".sol"</span>):
+                full_path = os.path.join(root, f)
+                result = <span class="kw">await</span> local_file_reader(full_path)
+                <span class="kw">if</span> result[<span class="str">"success"</span>]:
+                    sol_files.append(result[<span class="str">"data"</span>])
+
+    <span class="kw">return</span> {
+        <span class="str">"success"</span>: True,
+        <span class="str">"data"</span>: {
+            <span class="str">"project_path"</span>: project_path,
+            <span class="str">"file_count"</span>: len(sol_files),
+            <span class="str">"files"</span>: sol_files,
+        },
+        <span class="str">"error"</span>: None,
+    }</div>
+
+<h3>工具 3：Etherscan（src/tools/etherscan.py）</h3>
+
+<div class="code"><span class="cm"># src/tools/etherscan.py</span>
+<span class="kw">import</span> httpx, json, os
+
+<span class="kw">async def</span> <span class="fn">etherscan_get_source</span>(address: str, network: str = <span class="str">"mainnet"</span>) -> dict:
+    <span class="str">"""从 Etherscan 获取已验证合约的源码"""</span>
+    base_urls = {
+        <span class="str">"mainnet"</span>: <span class="str">"https://api.etherscan.io/api"</span>,
+        <span class="str">"sepolia"</span>: <span class="str">"https://api-sepolia.etherscan.io/api"</span>,
+    }
+
+    <span class="kw">if</span> network <span class="kw">not in</span> base_urls:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: f<span class="str">"不支持的网络: {network}"</span>}
+
+    params = {
+        <span class="str">"module"</span>: <span class="str">"contract"</span>,
+        <span class="str">"action"</span>: <span class="str">"getsourcecode"</span>,
+        <span class="str">"address"</span>: address,
+        <span class="str">"apikey"</span>: os.getenv(<span class="str">"ETHERSCAN_API_KEY"</span>),
+    }
+
+    <span class="kw">async with</span> httpx.AsyncClient(timeout=30) <span class="kw">as</span> client:
+        resp = <span class="kw">await</span> client.get(base_urls[network], params=params)
+        data = resp.json()
+
+    <span class="kw">if</span> data[<span class="str">"status"</span>] != <span class="str">"1"</span>:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: data.get(<span class="str">"message"</span>, <span class="str">"API 调用失败"</span>)}
+
+    result = data[<span class="str">"result"</span>][0]
+
+    <span class="kw">if</span> result[<span class="str">"SourceCode"</span>] == <span class="str">""</span>:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: <span class="str">"合约未验证，无法获取源码"</span>}
+
+    <span class="cm"># 处理多文件源码（Etherscan 可能返回 JSON 格式的多文件）</span>
+    source = result[<span class="str">"SourceCode"</span>]
+    <span class="kw">if</span> source.startswith(<span class="str">"{{"</span>):
+        <span class="cm"># 多文件格式：{{...}} → 去掉外层大括号后解析 JSON</span>
+        source_json = json.loads(source[1:-1])
+        files = source_json.get(<span class="str">"sources"</span>, {})
+    <span class="kw">else</span>:
+        files = {result[<span class="str">"ContractName"</span>] + <span class="str">".sol"</span>: {<span class="str">"content"</span>: source}}
+
+    <span class="kw">return</span> {
+        <span class="str">"success"</span>: True,
+        <span class="str">"data"</span>: {
+            <span class="str">"contract_name"</span>: result[<span class="str">"ContractName"</span>],
+            <span class="str">"compiler_version"</span>: result[<span class="str">"CompilerVersion"</span>],
+            <span class="str">"optimization"</span>: result[<span class="str">"OptimizationUsed"</span>] == <span class="str">"1"</span>,
+            <span class="str">"files"</span>: files,
+            <span class="str">"abi"</span>: json.loads(result[<span class="str">"ABI"</span>]) <span class="kw">if</span> result[<span class="str">"ABI"</span>] != <span class="str">"Contract source code not verified"</span> <span class="kw">else</span> [],
+            <span class="str">"is_proxy"</span>: result[<span class="str">"Proxy"</span>] == <span class="str">"1"</span>,
+            <span class="str">"implementation"</span>: result.get(<span class="str">"Implementation"</span>, <span class="str">""</span>),
+        },
+        <span class="str">"error"</span>: None,
+    }</div>
+
+<div class="note">
+<strong>💡 Etherscan 多文件格式的坑</strong><br>
+Etherscan 返回的 SourceCode 有两种格式：<br>
+• 单文件：直接是 Solidity 源码字符串<br>
+• 多文件：用 <code>{{...}}</code>（两层大括号！）包裹的 JSON，里面 sources 字段包含多个文件<br>
+处理多文件格式时需要先剥掉外层大括号再 JSON 解析。这个坑在文档里不明显，很多人会卡在这里。
+</div>
+
+<h3>工具 4-6：三大分析引擎</h3>
+
+<div class="code"><span class="cm"># src/tools/slither.py</span>
+<span class="kw">import</span> subprocess, json, time
+
+<span class="kw">async def</span> <span class="fn">slither_scan</span>(project_path: str) -> dict:
+    <span class="str">"""运行 Slither 静态分析"""</span>
+    start = time.time()
+    <span class="kw">try</span>:
+        result = subprocess.run(
+            [<span class="str">"slither"</span>, project_path, <span class="str">"--json"</span>, <span class="str">"-"</span>,
+             <span class="str">"--filter-paths"</span>, <span class="str">"node_modules"</span>,
+             <span class="str">"--exclude-informational"</span>],
+            capture_output=True, text=True, timeout=120,
+        )
+
+        <span class="cm"># Slither 用 stderr 输出人类可读信息，JSON 在 stdout</span>
+        <span class="kw">if</span> result.stdout.strip():
+            raw = json.loads(result.stdout)
+        <span class="kw">else</span>:
+            raw = {<span class="str">"results"</span>: {<span class="str">"detectors"</span>: []}}
+
+        <span class="cm"># 标准化输出格式</span>
+        findings = []
+        <span class="kw">for</span> det <span class="kw">in</span> raw.get(<span class="str">"results"</span>, {}).get(<span class="str">"detectors"</span>, []):
+            findings.append({
+                <span class="str">"tool"</span>: <span class="str">"slither"</span>,
+                <span class="str">"severity"</span>: det[<span class="str">"impact"</span>].lower(),        <span class="cm"># high/medium/low/informational</span>
+                <span class="str">"title"</span>: det[<span class="str">"check"</span>],                  <span class="cm"># 检测器名称，如 "reentrancy-eth"</span>
+                <span class="str">"description"</span>: det[<span class="str">"description"</span>],
+                <span class="str">"locations"</span>: [
+                    {<span class="str">"file"</span>: e.get(<span class="str">"source_mapping"</span>, {}).get(<span class="str">"filename_relative"</span>, <span class="str">""</span>),
+                     <span class="str">"lines"</span>: e.get(<span class="str">"source_mapping"</span>, {}).get(<span class="str">"lines"</span>, [])}
+                    <span class="kw">for</span> e <span class="kw">in</span> det.get(<span class="str">"elements"</span>, [])
+                ],
+                <span class="str">"confidence"</span>: det.get(<span class="str">"confidence"</span>, <span class="str">"unknown"</span>),
+            })
+
+        <span class="kw">return</span> {
+            <span class="str">"success"</span>: True,
+            <span class="str">"data"</span>: {<span class="str">"findings"</span>: findings, <span class="str">"count"</span>: len(findings)},
+            <span class="str">"error"</span>: None,
+            <span class="str">"metadata"</span>: {<span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)},
+        }
+    <span class="kw">except</span> subprocess.TimeoutExpired:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: <span class="str">"Slither 执行超时(120s)"</span>,
+                <span class="str">"metadata"</span>: {<span class="str">"duration_ms"</span>: 120000}}
+    <span class="kw">except</span> Exception <span class="kw">as</span> e:
+        <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: str(e),
+                <span class="str">"metadata"</span>: {<span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}}</div>
+
+<p>Mythril 和 Solhint 的结构类似，区别在于命令参数和输出解析。关键差异：</p>
+
+<table>
+<tr><th>工具</th><th>命令</th><th>输入</th><th>特殊处理</th></tr>
+<tr><td>Slither</td><td><code>slither proj_path --json -</code></td><td>项目目录</td><td>JSON 在 stdout，日志在 stderr</td></tr>
+<tr><td>Mythril</td><td><code>myth analyze file.sol -o jsonv2</code></td><td>单个 .sol 文件</td><td>逐文件调用，需指定 solc 版本，执行慢（30-90秒/文件）</td></tr>
+<tr><td>Solhint</td><td><code>solhint "path/**/*.sol" -f json</code></td><td>glob 模式</td><td>Node.js 工具，输出格式不同</td></tr>
+</table>
+
+<div class="warn">
+<strong>⚠️ Mythril 很慢！</strong><br>
+Mythril 做符号执行，单个文件可能要 30-90 秒。在 Day 3 组装流程时要注意并行化：Slither 和 Solhint 可以项目级并行，Mythril 需要逐文件运行。可以用 <code>asyncio.gather</code> 并行三个工具，但 Mythril 内部仍然串行。加上 <code>timeout=120</code> 很重要，防止卡死。
+</div>
+
+<h3>每个工具独立测试</h3>
+
+<div class="code"><span class="cm"># test_tools.py（放在项目根目录）</span>
+<span class="kw">import</span> asyncio
+<span class="kw">from</span> src.tools.file_loader <span class="kw">import</span> local_file_reader, project_scanner
+<span class="kw">from</span> src.tools.slither <span class="kw">import</span> slither_scan
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+
+<span class="kw">async def</span> <span class="fn">test_all</span>():
+    <span class="cm"># 测试文件读取</span>
+    r1 = <span class="kw">await</span> local_file_reader(<span class="str">"test_contracts/VulnerableVault.sol"</span>)
+    print(f<span class="str">"📄 file_reader: success={r1['success']}, imports={r1['data']['imports']}"</span>)
+
+    <span class="cm"># 测试项目扫描</span>
+    r2 = <span class="kw">await</span> project_scanner(<span class="str">"test_contracts"</span>)
+    print(f<span class="str">"📁 scanner: found {r2['data']['file_count']} files"</span>)
+
+    <span class="cm"># 测试 Slither（需要 solc 和项目能编译通过）</span>
+    r3 = <span class="kw">await</span> slither_scan(<span class="str">"test_contracts"</span>)
+    print(f<span class="str">"🔍 slither: success={r3['success']}, findings={r3['data']['count'] if r3['success'] else r3['error']}"</span>)
+
+    <span class="cm"># 同样测试 mythril_scan, solhint_scan, etherscan_get_source...</span>
+
+asyncio.run(test_all())</div>
+
+<div class="good">
+<strong>✅ Day 2 最重要的交付标准：每个工具独立跑通</strong><br>
+在 test_tools.py 中，7 个工具函数每个都能独立调用，返回正确的标准化格式。<strong>不要在工具还没单独验证通过的情况下就去写 Day 3 的图节点。</strong>
+</div>
+
+<h3>Day 2 交付检查清单</h3>
+<p>
+<span class="check">✓</span> src/tools/ 下 5 个文件：file_loader.py, etherscan.py, slither.py, mythril.py, solhint.py<br>
+<span class="check">✓</span> 每个文件有独立测试脚本且通过<br>
+<span class="check">✓</span> local_file_reader 能读 VulnerableVault.sol 并提取 imports<br>
+<span class="check">✓</span> etherscan_get_source 能获取一个已知已验证合约（比如 USDT: 0xdAC17F958D2ee523a2206206994597C13D831ec7）<br>
+<span class="check">✓</span> slither_scan 在 VulnerableVault.sol 上能检出重入漏洞<br>
+<span class="check">✓</span> mythril_scan 在 VulnerableVault.sol 上能检出至少 1 个问题<br>
+<span class="check">✓</span> solhint_scan 能输出代码规范问题列表
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 3 ==================== -->
+<div class="section" id="s3">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d3">Day 3</span> LangGraph 完整流程组装</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：本地项目 + 链上地址两条路径端到端跑通</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 1 的 State 定义 + Day 1 的骨架图 + Day 2 的全部 7 个工具
+</div>
+
+<div class="why">
+<strong>🤔 为什么 Day 3 是最关键的一天？</strong><br>
+Day 3 把零散的工具组装成一条完整的管道。这一天你会深刻体验到 LangGraph 的核心设计思想：<strong>每个节点是一个纯函数，接收 State、返回 State 的更新部分，节点之间通过 State 传递数据而不直接通信。</strong>这种设计让每个节点可以独立测试、独立替换，这就是为什么 Day 2 先把工具做好的原因。
+</div>
+
+<h3>Step 1：理解节点函数的编写模式</h3>
+
+<div class="code"><span class="cm"># LangGraph 节点函数的核心模式：</span>
+
+<span class="kw">def</span> <span class="fn">node_name</span>(state: AnalysisState) -> dict:
+    <span class="str">"""
+    输入：完整的 State（但你只读你需要的字段）
+    输出：dict，只包含你要更新的字段（不需要返回整个 State）
+
+    LangGraph 会自动把你返回的 dict merge 到 State 里。
+    这就像 React 的 setState —— 你只传变化的部分。
+    """</span>
+
+    <span class="cm"># 1. 从 state 读取输入</span>
+    input_data = state[<span class="str">"some_field"</span>]
+
+    <span class="cm"># 2. 处理</span>
+    result = do_something(input_data)
+
+    <span class="cm"># 3. 返回要更新的字段</span>
+    <span class="kw">return</span> {
+        <span class="str">"output_field"</span>: result,
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"node_name"</span>, <span class="str">"duration_ms"</span>: 123}],  <span class="cm"># trace 会自动追加</span>
+    }</div>
+
+<h3>Step 2：实现所有节点（src/graph/nodes.py）</h3>
+
+<div class="code"><span class="cm"># src/graph/nodes.py — 7 个节点函数</span>
+<span class="kw">import</span> asyncio, time
+<span class="kw">from</span> ..tools.file_loader <span class="kw">import</span> local_file_reader, project_scanner
+<span class="kw">from</span> ..tools.etherscan <span class="kw">import</span> etherscan_get_source
+<span class="kw">from</span> ..tools.slither <span class="kw">import</span> slither_scan
+<span class="kw">from</span> ..tools.mythril <span class="kw">import</span> mythril_scan
+<span class="kw">from</span> ..tools.solhint <span class="kw">import</span> solhint_scan
+
+<span class="cm"># ========== 节点 1: 路由 ==========</span>
+<span class="kw">def</span> <span class="fn">input_router</span>(state):
+    <span class="str">"""判断输入类型，决定下一步走哪条路。
+
+    这个节点本身不修改 state，只是作为条件分支的判断点。
+    LangGraph 的条件边（conditional_edge）会读取 state 来决定路由。
+    """</span>
+    <span class="kw">return</span> {<span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"input_router"</span>, <span class="str">"input_type"</span>: state[<span class="str">"input_type"</span>]}]}
+
+<span class="cm"># ========== 节点 2a: 加载本地文件 ==========</span>
+<span class="kw">async def</span> <span class="fn">load_local</span>(state):
+    <span class="str">"""扫描本地项目，加载所有 .sol 文件"""</span>
+    start = time.time()
+    result = <span class="kw">await</span> project_scanner(state[<span class="str">"input_path"</span>])
+
+    <span class="kw">if not</span> result[<span class="str">"success"</span>]:
+        <span class="kw">raise</span> ValueError(f<span class="str">"项目扫描失败: {result['error']}"</span>)
+
+    files = result[<span class="str">"data"</span>][<span class="str">"files"</span>]
+
+    <span class="cm"># 如果指定了 target_files，只保留目标文件</span>
+    <span class="kw">if</span> state.get(<span class="str">"target_files"</span>):
+        files = [f <span class="kw">for</span> f <span class="kw">in</span> files <span class="kw">if</span> f[<span class="str">"path"</span>] <span class="kw">in</span> state[<span class="str">"target_files"</span>]]
+
+    <span class="kw">return</span> {
+        <span class="str">"sol_files"</span>: files,
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"load_local"</span>, <span class="str">"file_count"</span>: len(files),
+                   <span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}],
+    }
+
+<span class="cm"># ========== 节点 2b: 获取链上合约 ==========</span>
+<span class="kw">async def</span> <span class="fn">fetch_onchain</span>(state):
+    <span class="str">"""从 Etherscan 获取合约源码，保存到临时目录"""</span>
+    start = time.time()
+    result = <span class="kw">await</span> etherscan_get_source(state[<span class="str">"input_path"</span>], state[<span class="str">"network"</span>])
+
+    <span class="kw">if not</span> result[<span class="str">"success"</span>]:
+        <span class="kw">raise</span> ValueError(f<span class="str">"获取合约源码失败: {result['error']}"</span>)
+
+    <span class="cm"># 把获取到的源码转换为 sol_files 格式</span>
+    sol_files = []
+    <span class="kw">for</span> name, info <span class="kw">in</span> result[<span class="str">"data"</span>][<span class="str">"files"</span>].items():
+        sol_files.append({
+            <span class="str">"path"</span>: name,
+            <span class="str">"content"</span>: info[<span class="str">"content"</span>],
+            <span class="str">"imports"</span>: [],  <span class="cm"># 链上合约的 import 已经被展开了</span>
+        })
+
+    <span class="kw">return</span> {
+        <span class="str">"sol_files"</span>: sol_files,
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"fetch_onchain"</span>, <span class="str">"contract"</span>: result[<span class="str">"data"</span>][<span class="str">"contract_name"</span>],
+                   <span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}],
+    }
+
+<span class="cm"># ========== 节点 3: 工具扫描（三引擎并行）==========</span>
+<span class="kw">async def</span> <span class="fn">tool_scan</span>(state):
+    <span class="str">"""并行运行 Slither + Mythril + Solhint"""</span>
+    start = time.time()
+    project_path = state[<span class="str">"input_path"</span>]
+
+    <span class="cm"># 三个工具并行执行</span>
+    slither_task = slither_scan(project_path)
+    mythril_task = mythril_scan(state[<span class="str">"sol_files"</span>][0][<span class="str">"path"</span>])  <span class="cm"># Mythril 逐文件</span>
+    solhint_task = solhint_scan(project_path)
+
+    s_result, m_result, h_result = <span class="kw">await</span> asyncio.gather(
+        slither_task, mythril_task, solhint_task,
+        return_exceptions=True,  <span class="cm"># 某个工具失败不影响其他</span>
+    )
+
+    <span class="cm"># 处理可能的异常</span>
+    <span class="kw">def</span> <span class="fn">safe_result</span>(r, tool_name):
+        <span class="kw">if</span> isinstance(r, Exception):
+            <span class="kw">return</span> {<span class="str">"success"</span>: False, <span class="str">"data"</span>: None, <span class="str">"error"</span>: str(r)}
+        <span class="kw">return</span> r
+
+    <span class="kw">return</span> {
+        <span class="str">"slither_results"</span>: safe_result(s_result, <span class="str">"slither"</span>),
+        <span class="str">"mythril_results"</span>: safe_result(m_result, <span class="str">"mythril"</span>),
+        <span class="str">"solhint_results"</span>: safe_result(h_result, <span class="str">"solhint"</span>),
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"tool_scan"</span>,
+                   <span class="str">"duration_ms"</span>: int((time.time() - start) * 1000)}],
+    }
+
+<span class="cm"># ========== 节点 4: LLM 分析（占位，Day 4 实现）==========</span>
+<span class="kw">async def</span> <span class="fn">llm_analyze</span>(state):
+    <span class="str">"""Day 4 实现：LLM 深度分析"""</span>
+    <span class="kw">return</span> {
+        <span class="str">"file_analyses"</span>: [{<span class="str">"placeholder"</span>: <span class="str">"Day 4 实现"</span>}],
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"llm_analyze"</span>, <span class="str">"status"</span>: <span class="str">"placeholder"</span>}],
+    }
+
+<span class="cm"># ========== 节点 5: Gas 分析（占位，Day 4 实现）==========</span>
+<span class="kw">async def</span> <span class="fn">gas_analyze</span>(state):
+    <span class="str">"""Day 4 实现：Gas 优化分析"""</span>
+    <span class="kw">return</span> {
+        <span class="str">"gas_analysis"</span>: {<span class="str">"placeholder"</span>: <span class="str">"Day 4 实现"</span>},
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"gas_analyze"</span>, <span class="str">"status"</span>: <span class="str">"placeholder"</span>}],
+    }
+
+<span class="cm"># ========== 节点 6: 报告生成（占位，Day 5 实现）==========</span>
+<span class="kw">def</span> <span class="fn">generate_report</span>(state):
+    <span class="str">"""Day 5 实现：生成 Markdown 报告"""</span>
+    <span class="kw">return</span> {
+        <span class="str">"report"</span>: <span class="str">"# 分析报告（占位）\n\n工具扫描已完成，等待 Day 5 实现报告模板"</span>,
+        <span class="str">"summary"</span>: {<span class="str">"status"</span>: <span class="str">"placeholder"</span>},
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"generate_report"</span>, <span class="str">"status"</span>: <span class="str">"placeholder"</span>}],
+    }</div>
+
+<div class="why">
+<strong>🤔 为什么 Day 3 的 LLM 和报告节点用占位？</strong><br>
+<strong>渐进式开发（Incremental Development）原则：</strong>先让管道从头到尾跑通，再逐步替换占位为真实实现。这样每一天结束时你都有一个"能跑"的系统，而不是写了一堆代码但整体还跑不起来。另外，占位函数让你能集中精力调试管道本身（路由、并行、异常处理），不被 LLM 调用的复杂性分散注意力。
+</div>
+
+<h3>Step 3：组装完整图</h3>
+
+<div class="code"><span class="cm"># src/graph/graph.py — 完整版</span>
+<span class="kw">from</span> langgraph.graph <span class="kw">import</span> StateGraph, END
+<span class="kw">from</span> .state <span class="kw">import</span> AnalysisState
+<span class="kw">from</span> .nodes <span class="kw">import</span> (
+    input_router, load_local, fetch_onchain,
+    tool_scan, llm_analyze, gas_analyze, generate_report,
+)
+
+<span class="kw">def</span> <span class="fn">route_by_input_type</span>(state: AnalysisState) -> str:
+    <span class="str">"""条件边：根据 input_type 返回下一个节点名"""</span>
+    <span class="kw">return</span> <span class="str">"load_local"</span> <span class="kw">if</span> state[<span class="str">"input_type"</span>] == <span class="str">"local"</span> <span class="kw">else</span> <span class="str">"fetch_onchain"</span>
+
+<span class="kw">def</span> <span class="fn">build_graph</span>():
+    graph = StateGraph(AnalysisState)
+
+    <span class="cm"># 添加所有节点</span>
+    graph.add_node(<span class="str">"input_router"</span>, input_router)
+    graph.add_node(<span class="str">"load_local"</span>, load_local)
+    graph.add_node(<span class="str">"fetch_onchain"</span>, fetch_onchain)
+    graph.add_node(<span class="str">"tool_scan"</span>, tool_scan)
+    graph.add_node(<span class="str">"llm_analyze"</span>, llm_analyze)
+    graph.add_node(<span class="str">"gas_analyze"</span>, gas_analyze)
+    graph.add_node(<span class="str">"generate_report"</span>, generate_report)
+
+    <span class="cm"># 入口</span>
+    graph.set_entry_point(<span class="str">"input_router"</span>)
+
+    <span class="cm"># 条件分支：根据输入类型走不同路径</span>
+    graph.add_conditional_edges(
+        <span class="str">"input_router"</span>,
+        route_by_input_type,
+        {<span class="str">"load_local"</span>: <span class="str">"load_local"</span>, <span class="str">"fetch_onchain"</span>: <span class="str">"fetch_onchain"</span>}
+    )
+
+    <span class="cm"># 两条路径汇合到 tool_scan</span>
+    graph.add_edge(<span class="str">"load_local"</span>, <span class="str">"tool_scan"</span>)
+    graph.add_edge(<span class="str">"fetch_onchain"</span>, <span class="str">"tool_scan"</span>)
+
+    <span class="cm"># 串行流水线：扫描 → LLM分析 → Gas分析 → 报告</span>
+    graph.add_edge(<span class="str">"tool_scan"</span>, <span class="str">"llm_analyze"</span>)
+    graph.add_edge(<span class="str">"llm_analyze"</span>, <span class="str">"gas_analyze"</span>)
+    graph.add_edge(<span class="str">"gas_analyze"</span>, <span class="str">"generate_report"</span>)
+    graph.add_edge(<span class="str">"generate_report"</span>, END)
+
+    <span class="kw">return</span> graph.compile()
+</div>
+
+<h3>Step 4：端到端测试</h3>
+
+<div class="code"><span class="cm"># 测试本地项目路径</span>
+python -c "
+from src.graph.graph import build_graph
+app = build_graph()
+result = app.invoke({
+    'input_type': 'local',
+    'input_path': './test_contracts',
+    'network': 'mainnet',
+    'target_files': None,
+    'sol_files': [], 'analysis_order': [], 'current_file_index': 0,
+    'slither_results': {}, 'mythril_results': {}, 'solhint_results': {},
+    'file_analyses': [], 'gas_analysis': {}, 'report': '', 'summary': {}, 'trace': [],
+})
+print('=== Trace ===')
+for t in result['trace']:
+    print(f\"  {t['node']}: {t}\")
+print(f\"\\nSlither findings: {result['slither_results'].get('data', {}).get('count', 'N/A')}\")
+print(f\"Report preview: {result['report'][:100]}\")
+"</div>
+
+<h3>Day 3 交付检查清单</h3>
+<p>
+<span class="check">✓</span> src/graph/nodes.py 包含 7 个节点函数<br>
+<span class="check">✓</span> src/graph/graph.py 构建完整图，包含条件路由<br>
+<span class="check">✓</span> 本地路径输入：input_router → load_local → tool_scan → ... → report 跑通<br>
+<span class="check">✓</span> 链上地址输入：input_router → fetch_onchain → tool_scan → ... → report 跑通<br>
+<span class="check">✓</span> tool_scan 节点三个引擎并行执行（asyncio.gather）<br>
+<span class="check">✓</span> trace 字段记录了每个节点的执行信息<br>
+<span class="check">✓</span> 某个工具失败（比如 Mythril 超时）不影响其他工具和整体流程
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 4 ==================== -->
+<div class="section" id="s4">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d4">Day 4</span> LLM Prompt 工程</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：用 LLM 将工具的原始结果转化为有深度的分析</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 3 的完整管道（工具扫描节点已能产出真实数据）
+</div>
+
+<div class="why">
+<strong>🤔 为什么 Prompt 工程单独一天？</strong><br>
+Prompt 是 Agent 的"大脑"，决定了分析质量。好的 Prompt 能让 GPT-4 输出接近专业审计师水平的分析；差的 Prompt 只会输出空洞的"该合约可能有安全风险"。Prompt 调优是一个<strong>反复试验→看输出→修改→再试</strong>的迭代过程，需要整天的专注时间。另外，Prompt 的输入取决于工具的真实输出格式（Day 3 产出），不能凭空臆想。
+</div>
+
+<h3>核心：两个 Prompt 模板</h3>
+
+<h4>安全分析 Prompt</h4>
+<div class="code"><span class="cm"># src/prompts/security_analysis.py</span>
+
+SECURITY_ANALYSIS_PROMPT = <span class="str">"""你是一位资深智能合约安全审计师。
+
+## 输入
+### 合约源码
+```solidity
+{source_code}
+```
+
+### 静态分析工具结果
+**Slither 发现：**
+{slither_findings}
+
+**Mythril 发现：**
+{mythril_findings}
+
+**Solhint 发现：**
+{solhint_findings}
+
+## 任务
+基于上述源码和工具结果，进行深度安全分析。
+
+### 分析要求
+1. **验证工具发现**：逐一检查工具报告的问题，判断是真正漏洞还是误报，给出理由
+2. **补充遗漏**：工具可能遗漏的业务逻辑漏洞（如权限绕过、经济攻击向量）
+3. **评估严重性**：对每个确认的漏洞，评估 Critical/High/Medium/Low
+4. **修复建议**：给出具体的代码修复方案
+
+### 输出格式（严格遵循）
+```json
+{{
+  "confirmed_findings": [
+    {{
+      "id": "F-001",
+      "title": "重入攻击漏洞",
+      "severity": "Critical",
+      "category": "SWC-107",
+      "source": "slither+manual",
+      "description": "详细描述...",
+      "impact": "攻击者可以...",
+      "location": {{"file": "...", "lines": [10, 15]}},
+      "fix_suggestion": "具体修复代码..."
+    }}
+  ],
+  "false_positives": [
+    {{
+      "original_finding": "工具报告的原始描述",
+      "reason": "为什么是误报"
+    }}
+  ],
+  "additional_findings": [],
+  "overall_risk": "Critical|High|Medium|Low",
+  "summary": "一段总结..."
+}}
+```"""</span></div>
+
+<h4>Gas 优化 Prompt</h4>
+<div class="code"><span class="cm"># src/prompts/gas_optimization.py</span>
+
+GAS_OPTIMIZATION_PROMPT = <span class="str">"""你是一位 Solidity Gas 优化专家。
+
+## 合约源码
+```solidity
+{source_code}
+```
+
+## 任务
+分析合约的 Gas 消耗，找出优化机会。
+
+### 关注点
+1. **Storage 优化**：变量打包（struct packing）、用 mapping 替代数组、避免冗余存储
+2. **计算优化**：循环中的 storage 读写、重复计算、可以用 unchecked 的算术
+3. **模式优化**：用 immutable/constant、calldata 替代 memory、自定义 error 替代字符串
+
+### 输出格式
+```json
+{{
+  "optimizations": [
+    {{
+      "id": "G-001",
+      "title": "循环中避免重复读取 storage",
+      "estimated_saving": "约 2100 gas/次循环",
+      "location": {{"file": "...", "lines": [20, 25]}},
+      "current_code": "原始代码片段",
+      "optimized_code": "优化后的代码",
+      "explanation": "为什么这样优化..."
+    }}
+  ],
+  "estimated_total_saving": "约 X gas",
+  "priority_order": ["G-001", "G-003", "G-002"]
+}}
+```"""</span></div>
+
+<h3>实现 LLM 调用节点</h3>
+<div class="code"><span class="cm"># 更新 src/graph/nodes.py 中的 llm_analyze</span>
+<span class="kw">from</span> langchain_openai <span class="kw">import</span> ChatOpenAI
+<span class="kw">from</span> ..prompts.security_analysis <span class="kw">import</span> SECURITY_ANALYSIS_PROMPT
+
+llm = ChatOpenAI(model=<span class="str">"gpt-4o"</span>, temperature=0)
+
+<span class="kw">async def</span> <span class="fn">llm_analyze</span>(state):
+    <span class="str">"""逐文件进行 LLM 深度分析"""</span>
+    file_analyses = []
+
+    <span class="kw">for</span> i, sol_file <span class="kw">in</span> enumerate(state[<span class="str">"sol_files"</span>]):
+        <span class="cm"># 从 checkpoint 恢复时跳过已分析的文件</span>
+        <span class="kw">if</span> i < state.get(<span class="str">"current_file_index"</span>, 0):
+            <span class="kw">continue</span>
+
+        prompt = SECURITY_ANALYSIS_PROMPT.format(
+            source_code=sol_file[<span class="str">"content"</span>],
+            slither_findings=format_findings(state[<span class="str">"slither_results"</span>], sol_file[<span class="str">"path"</span>]),
+            mythril_findings=format_findings(state[<span class="str">"mythril_results"</span>], sol_file[<span class="str">"path"</span>]),
+            solhint_findings=format_findings(state[<span class="str">"solhint_results"</span>], sol_file[<span class="str">"path"</span>]),
+        )
+
+        response = <span class="kw">await</span> llm.ainvoke(prompt)
+        analysis = parse_json_response(response.content)
+        file_analyses.append({<span class="str">"file"</span>: sol_file[<span class="str">"path"</span>], <span class="str">"analysis"</span>: analysis})
+
+    <span class="kw">return</span> {
+        <span class="str">"file_analyses"</span>: file_analyses,
+        <span class="str">"current_file_index"</span>: len(state[<span class="str">"sol_files"</span>]),  <span class="cm"># 标记全部完成</span>
+        <span class="str">"trace"</span>: [{<span class="str">"node"</span>: <span class="str">"llm_analyze"</span>, <span class="str">"files_analyzed"</span>: len(file_analyses)}],
+    }</div>
+
+<div class="note">
+<strong>💡 Prompt 调优技巧</strong><br>
+• 先用 VulnerableVault.sol 作为测试输入，看 LLM 能否正确识别重入和访问控制漏洞<br>
+• 要求 JSON 输出时，在 Prompt 中给出完整的 JSON 示例结构<br>
+• 如果 LLM 输出的 JSON 不合法，可以在 parse 函数中加一层容错（正则提取 JSON 块）<br>
+• temperature=0 确保分析结果稳定可复现
+</div>
+
+<h3>Day 4 交付检查清单</h3>
+<p>
+<span class="check">✓</span> src/prompts/security_analysis.py 和 gas_optimization.py 完成<br>
+<span class="check">✓</span> llm_analyze 和 gas_analyze 节点替换占位，接入真实 LLM<br>
+<span class="check">✓</span> VulnerableVault.sol 上 LLM 能正确识别重入漏洞和 Gas 优化点<br>
+<span class="check">✓</span> LLM 输出的 JSON 可被正确解析<br>
+<span class="check">✓</span> 端到端流程：输入合约 → 工具扫描 → LLM 分析 → 有深度的分析结果
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 5 ==================== -->
+<div class="section" id="s5">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d5">Day 5</span> 报告生成器</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：生成一份专业的 Markdown 安全分析报告</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 4 的 LLM 分析结果（需要真实的 file_analyses 和 gas_analysis 来填充报告模板）
+</div>
+
+<div class="why">
+<strong>🤔 为什么报告要单独一天？</strong><br>
+报告是用户最终看到的产出物，是整个 Agent 价值的"门面"。一个结构清晰、信息丰富的报告会让人觉得这个工具专业可靠，而一个杂乱的文本输出会让前面所有工作打折。另外，报告模板的设计需要考虑：不同严重级别的排序、统计摘要、可操作的修复建议，这些都需要仔细打磨。
+</div>
+
+<h3>报告模板结构</h3>
+
+<div class="code"><span class="cm"># src/report/generator.py</span>
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+
+<span class="kw">def</span> <span class="fn">generate_markdown_report</span>(state) -> str:
+    <span class="str">"""将分析结果组装为结构化 Markdown 报告"""</span>
+
+    sections = []
+
+    <span class="cm"># 1. 报告头</span>
+    sections.append(f<span class="str">"""# 智能合约安全分析报告
+
+**分析时间**: {datetime.now().strftime('%Y-%m-%d %H:%M')}
+**分析目标**: {state['input_path']}
+**分析模式**: {'本地项目' if state['input_type'] == 'local' else '链上合约'}
+**文件数量**: {len(state['sol_files'])}
+"""</span>)
+
+    <span class="cm"># 2. 风险摘要（高级别一目了然）</span>
+    sections.append(generate_risk_summary(state))
+
+    <span class="cm"># 3. 逐文件分析详情</span>
+    <span class="kw">for</span> fa <span class="kw">in</span> state[<span class="str">"file_analyses"</span>]:
+        sections.append(generate_file_section(fa))
+
+    <span class="cm"># 4. Gas 优化建议</span>
+    sections.append(generate_gas_section(state[<span class="str">"gas_analysis"</span>]))
+
+    <span class="cm"># 5. 工具原始数据摘要</span>
+    sections.append(generate_tool_summary(state))
+
+    <span class="cm"># 6. 执行追踪</span>
+    sections.append(generate_trace_section(state[<span class="str">"trace"</span>]))
+
+    <span class="kw">return</span> <span class="str">"\n\n---\n\n"</span>.join(sections)
+
+<span class="kw">def</span> <span class="fn">generate_risk_summary</span>(state) -> str:
+    <span class="str">"""生成风险总览：类似交通灯的视觉化摘要"""</span>
+    <span class="cm"># 统计各级别发现数量</span>
+    severity_counts = {<span class="str">"critical"</span>: 0, <span class="str">"high"</span>: 0, <span class="str">"medium"</span>: 0, <span class="str">"low"</span>: 0}
+
+    <span class="kw">for</span> fa <span class="kw">in</span> state[<span class="str">"file_analyses"</span>]:
+        <span class="kw">for</span> finding <span class="kw">in</span> fa[<span class="str">"analysis"</span>].get(<span class="str">"confirmed_findings"</span>, []):
+            sev = finding[<span class="str">"severity"</span>].lower()
+            <span class="kw">if</span> sev <span class="kw">in</span> severity_counts:
+                severity_counts[sev] += 1
+
+    <span class="kw">return</span> f<span class="str">"""## 风险总览
+
+| 级别 | 数量 |
+|------|------|
+| 🔴 Critical | {severity_counts['critical']} |
+| 🟠 High | {severity_counts['high']} |
+| 🟡 Medium | {severity_counts['medium']} |
+| 🟢 Low | {severity_counts['low']} |
+
+**综合风险评级**: {determine_overall_risk(severity_counts)}
+"""</span></div>
+
+<h3>Day 5 交付检查清单</h3>
+<p>
+<span class="check">✓</span> src/report/generator.py 完成，包含风险摘要、逐文件详情、Gas 建议、工具摘要、执行追踪<br>
+<span class="check">✓</span> generate_report 节点替换占位，调用 generator 生成真实报告<br>
+<span class="check">✓</span> 端到端测试：VulnerableVault.sol → 完整 Markdown 报告输出<br>
+<span class="check">✓</span> 报告可读性好：非技术人员也能理解风险摘要部分
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 6 ==================== -->
+<div class="section" id="s6">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d6">Day 6</span> Tracing + Checkpoint</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：可观测 + 可恢复</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 3 的完整图（Tracing 和 Checkpoint 是加在已运行的图上的增强能力）
+</div>
+
+<div class="why">
+<strong>🤔 为什么需要 Tracing 和 Checkpoint？</strong><br>
+<strong>Tracing（可观测性）</strong>：Agent 是黑盒——你输入一个合约地址，过了 3 分钟出来一个报告，中间发生了什么你不知道。如果结果有问题，你无法定位是工具出错还是 Prompt 有问题。Tracing 就是给 Agent 装"行车记录仪"，记录每个节点的耗时、LLM token 消耗、工具调用结果。<br><br>
+<strong>Checkpoint（可恢复性）</strong>：Mythril 分析大项目可能要 10-30 分钟。如果分析到第 8 个文件时程序崩溃，没有 checkpoint 就得从头开始。Checkpoint 让你在每个文件分析完后存一个快照，崩溃后从上次的文件继续，不浪费已完成的工作。
+</div>
+
+<h3>Tracing 实现</h3>
+
+<div class="code"><span class="cm"># src/tracing/tracer.py</span>
+<span class="kw">import</span> time, json
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+<span class="kw">class</span> <span class="fn">AnalysisTracer</span>:
+    <span class="str">"""记录分析过程中每个步骤的执行信息"""</span>
+
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, output_dir: str = <span class="str">"./traces"</span>):
+        self.output_dir = Path(output_dir)
+        self.output_dir.mkdir(exist_ok=True)
+        self.session_id = datetime.now().strftime(<span class="str">"%Y%m%d_%H%M%S"</span>)
+        self.events = []
+
+    <span class="kw">def</span> <span class="fn">record</span>(self, node: str, **kwargs):
+        <span class="str">"""记录一个事件"""</span>
+        event = {
+            <span class="str">"timestamp"</span>: datetime.now().isoformat(),
+            <span class="str">"node"</span>: node,
+            **kwargs,
+        }
+        self.events.append(event)
+        <span class="cm"># 实时打印（开发时有用）</span>
+        print(f<span class="str">"[TRACE] {node}: {json.dumps(kwargs, ensure_ascii=False, default=str)[:200]}"</span>)
+
+    <span class="kw">def</span> <span class="fn">save</span>(self):
+        <span class="str">"""保存 trace 到文件"""</span>
+        path = self.output_dir / f<span class="str">"trace_{self.session_id}.json"</span>
+        <span class="kw">with</span> open(path, <span class="str">"w"</span>) <span class="kw">as</span> f:
+            json.dump(self.events, f, ensure_ascii=False, indent=2, default=str)
+        <span class="kw">return</span> str(path)
+
+    <span class="kw">def</span> <span class="fn">summary</span>(self) -> str:
+        <span class="str">"""输出执行摘要"""</span>
+        total_ms = sum(e.get(<span class="str">"duration_ms"</span>, 0) <span class="kw">for</span> e <span class="kw">in</span> self.events)
+        total_tokens = sum(e.get(<span class="str">"tokens"</span>, 0) <span class="kw">for</span> e <span class="kw">in</span> self.events)
+        <span class="kw">return</span> (f<span class="str">"执行完成 | 节点数: {len(self.events)} | "</span>
+                f<span class="str">"总耗时: {total_ms/1000:.1f}s | Token 消耗: {total_tokens}"</span>)</div>
+
+<h3>Checkpoint 实现</h3>
+
+<div class="code"><span class="cm"># src/graph/graph.py 中加入 Checkpoint</span>
+<span class="kw">from</span> langgraph.checkpoint.sqlite <span class="kw">import</span> SqliteSaver
+
+<span class="kw">def</span> <span class="fn">build_graph_with_checkpoint</span>(db_path: str = <span class="str">"./checkpoints.db"</span>):
+    graph = StateGraph(AnalysisState)
+    <span class="cm"># ... 添加节点和边（同前）...</span>
+
+    <span class="cm"># 编译时传入 checkpointer</span>
+    checkpointer = SqliteSaver.from_conn_string(db_path)
+    <span class="kw">return</span> graph.compile(checkpointer=checkpointer)
+
+<span class="cm"># 使用时需要传 thread_id（用于标识一次分析会话）</span>
+app = build_graph_with_checkpoint()
+config = {<span class="str">"configurable"</span>: {<span class="str">"thread_id"</span>: <span class="str">"analysis-001"</span>}}
+
+<span class="cm"># 正常调用</span>
+result = app.invoke(initial_state, config)
+
+<span class="cm"># 如果中断了，用同一个 thread_id 恢复</span>
+result = app.invoke(None, config)  <span class="cm"># 传 None 表示从 checkpoint 恢复</span></div>
+
+<div class="note">
+<strong>💡 Checkpoint 的本质</strong><br>
+LangGraph 的 Checkpoint 机制：每执行完一个节点，就把当前 State 快照序列化到 SQLite。恢复时加载最新的快照，跳过已完成的节点。这就是为什么 State 中有 <code>current_file_index</code> 字段——它标记了 LLM 分析到了哪个文件，恢复时从这个索引继续。
+</div>
+
+<h3>Day 6 交付检查清单</h3>
+<p>
+<span class="check">✓</span> src/tracing/tracer.py 完成，每个节点执行时记录 trace<br>
+<span class="check">✓</span> 运行一次完整分析后，traces/ 目录下有 JSON 文件，包含每步耗时和结果<br>
+<span class="check">✓</span> LangGraph Checkpoint 配置好，使用 SQLite 存储<br>
+<span class="check">✓</span> 测试中断恢复：运行分析 → 手动中断 → 用同一个 thread_id 恢复 → 从中断点继续
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 7 ==================== -->
+<div class="section" id="s7">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d7">Day 7</span> Eval 评估集 + CLI</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：建立质量基线，知道你的 Agent "几斤几两"</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 5 的完整报告输出（Eval 验证的是端到端结果：输入合约→输出报告→检查报告中是否识别了已知漏洞）
+</div>
+
+<div class="why">
+<strong>🤔 为什么最后一天做 Eval？</strong><br>
+Eval 是 Agent 开发中最容易被忽略、但最有价值的部分。没有 Eval，你无法回答"我的 Agent 到底有多好"这个问题。有了 Eval，你可以说"我的 Agent 在 25 个已知漏洞合约上的检出率是 84%"——这是可量化的指标，可以写进简历。另外，Eval 是后续迭代的基础：你改了 Prompt 后跑一次 Eval，就知道是变好了还是变差了。
+</div>
+
+<h3>Step 1：构建评估数据集</h3>
+
+<div class="code"><span class="cm"># eval/dataset.jsonl — 每行一个测试用例</span>
+<span class="cm"># 格式：输入 + 期望发现的漏洞</span>
+
+{<span class="str">"id"</span>: <span class="str">"eval-001"</span>, <span class="str">"contract"</span>: <span class="str">"contracts/reentrancy_basic.sol"</span>, <span class="str">"expected_findings"</span>: [<span class="str">"reentrancy"</span>], <span class="str">"expected_severity"</span>: <span class="str">"critical"</span>, <span class="str">"source"</span>: <span class="str">"SWC-107"</span>}
+{<span class="str">"id"</span>: <span class="str">"eval-002"</span>, <span class="str">"contract"</span>: <span class="str">"contracts/access_control_missing.sol"</span>, <span class="str">"expected_findings"</span>: [<span class="str">"access-control"</span>], <span class="str">"expected_severity"</span>: <span class="str">"high"</span>, <span class="str">"source"</span>: <span class="str">"SWC-105"</span>}
+{<span class="str">"id"</span>: <span class="str">"eval-003"</span>, <span class="str">"contract"</span>: <span class="str">"contracts/tx_origin_auth.sol"</span>, <span class="str">"expected_findings"</span>: [<span class="str">"tx-origin"</span>], <span class="str">"expected_severity"</span>: <span class="str">"medium"</span>, <span class="str">"source"</span>: <span class="str">"SWC-115"</span>}
+<span class="cm">...（共 20-25 条，覆盖 SWC Registry 常见漏洞类型）</span>
+
+<span class="cm"># 重要：包含 3-5 条"干净合约"（负例）</span>
+{<span class="str">"id"</span>: <span class="str">"eval-020"</span>, <span class="str">"contract"</span>: <span class="str">"contracts/oz_erc20_clean.sol"</span>, <span class="str">"expected_findings"</span>: [], <span class="str">"expected_severity"</span>: <span class="str">"none"</span>, <span class="str">"source"</span>: <span class="str">"openzeppelin"</span>}</div>
+
+<div class="why">
+<strong>🤔 为什么需要"负例"（干净合约）？</strong><br>
+只有正例（漏洞合约）的 Eval 只能测"检出率"，但无法测"误报率"。如果你的 Agent 对每个合约都报 10 个漏洞，检出率 100% 但全是误报——没有负例你发现不了这个问题。负例让你能算 <strong>Precision（精确率）</strong>：在 Agent 报告的漏洞中，有多少是真的。
+</div>
+
+<h3>Step 2：Eval Runner</h3>
+
+<div class="code"><span class="cm"># eval/runner.py</span>
+<span class="kw">import</span> json, asyncio
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+<span class="kw">from</span> src.graph.graph <span class="kw">import</span> build_graph
+
+<span class="kw">async def</span> <span class="fn">run_eval</span>():
+    app = build_graph()
+    dataset = []
+
+    <span class="kw">with</span> open(<span class="str">"eval/dataset.jsonl"</span>) <span class="kw">as</span> f:
+        <span class="kw">for</span> line <span class="kw">in</span> f:
+            dataset.append(json.loads(line))
+
+    results = []
+    <span class="kw">for</span> case <span class="kw">in</span> dataset:
+        print(f<span class="str">"Running {case['id']}..."</span>)
+
+        <span class="cm"># 运行分析</span>
+        output = <span class="kw">await</span> app.ainvoke({
+            <span class="str">"input_type"</span>: <span class="str">"local"</span>,
+            <span class="str">"input_path"</span>: case[<span class="str">"contract"</span>],
+            <span class="cm"># ... 初始化其他字段 ...</span>
+        })
+
+        <span class="cm"># 评估：检查期望的漏洞是否被找到</span>
+        found = extract_finding_types(output[<span class="str">"file_analyses"</span>])
+        expected = set(case[<span class="str">"expected_findings"</span>])
+
+        hits = expected & found         <span class="cm"># 命中</span>
+        misses = expected - found       <span class="cm"># 漏报</span>
+        false_pos = found - expected    <span class="cm"># 误报（简化版）</span>
+
+        results.append({
+            <span class="str">"id"</span>: case[<span class="str">"id"</span>],
+            <span class="str">"recall"</span>: len(hits) / max(len(expected), 1),
+            <span class="str">"hits"</span>: list(hits),
+            <span class="str">"misses"</span>: list(misses),
+            <span class="str">"false_positives"</span>: list(false_pos),
+        })
+
+    <span class="cm"># 汇总</span>
+    avg_recall = sum(r[<span class="str">"recall"</span>] <span class="kw">for</span> r <span class="kw">in</span> results) / len(results)
+    print(f<span class="str">"\n=== Eval 结果 ==="</span>)
+    print(f<span class="str">"平均 Recall: {avg_recall:.1%}"</span>)
+    print(f<span class="str">"通过用例: {sum(1 for r in results if r['recall'] == 1.0)}/{len(results)}"</span>)
+
+    <span class="cm"># 保存报告</span>
+    report_path = f<span class="str">"eval/reports/eval_{datetime.now():%Y%m%d_%H%M}.json"</span>
+    <span class="kw">with</span> open(report_path, <span class="str">"w"</span>) <span class="kw">as</span> f:
+        json.dump(results, f, indent=2, ensure_ascii=False)
+    print(f<span class="str">"报告已保存: {report_path}"</span>)</div>
+
+<h3>Step 3：CLI 入口</h3>
+
+<div class="code"><span class="cm"># main.py — 项目的命令行入口</span>
+<span class="kw">import</span> argparse, asyncio
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+<span class="kw">from</span> src.graph.graph <span class="kw">import</span> build_graph
+
+load_dotenv()
+
+<span class="kw">def</span> <span class="fn">main</span>():
+    parser = argparse.ArgumentParser(description=<span class="str">"智能合约安全分析器"</span>)
+    sub = parser.add_subparsers(dest=<span class="str">"command"</span>)
+
+    <span class="cm"># 分析命令</span>
+    analyze = sub.add_parser(<span class="str">"analyze"</span>, help=<span class="str">"分析合约"</span>)
+    analyze.add_argument(<span class="str">"--path"</span>, help=<span class="str">"本地项目路径"</span>)
+    analyze.add_argument(<span class="str">"--address"</span>, help=<span class="str">"链上合约地址"</span>)
+    analyze.add_argument(<span class="str">"--network"</span>, default=<span class="str">"mainnet"</span>, choices=[<span class="str">"mainnet"</span>, <span class="str">"sepolia"</span>])
+    analyze.add_argument(<span class="str">"--resume"</span>, help=<span class="str">"从 checkpoint 恢复（传 thread_id）"</span>)
+
+    <span class="cm"># Eval 命令</span>
+    eval_cmd = sub.add_parser(<span class="str">"eval"</span>, help=<span class="str">"运行评估"</span>)
+
+    args = parser.parse_args()
+
+    <span class="kw">if</span> args.command == <span class="str">"analyze"</span>:
+        <span class="kw">if</span> args.path:
+            asyncio.run(run_analysis(<span class="str">"local"</span>, args.path, args.network, args.resume))
+        <span class="kw">elif</span> args.address:
+            asyncio.run(run_analysis(<span class="str">"onchain"</span>, args.address, args.network, args.resume))
+    <span class="kw">elif</span> args.command == <span class="str">"eval"</span>:
+        <span class="kw">from</span> eval.runner <span class="kw">import</span> run_eval
+        asyncio.run(run_eval())
+
+<span class="cm"># 使用方式：</span>
+<span class="cm"># python main.py analyze --path ./test_contracts</span>
+<span class="cm"># python main.py analyze --address 0xdAC17... --network mainnet</span>
+<span class="cm"># python main.py analyze --path ./my-project --resume analysis-001</span>
+<span class="cm"># python main.py eval</span></div>
+
+<h3>Day 7 交付检查清单</h3>
+<p>
+<span class="check">✓</span> eval/dataset.jsonl 包含 20-25 条用例（含 3-5 条负例）<br>
+<span class="check">✓</span> eval/contracts/ 下有对应的漏洞合约文件<br>
+<span class="check">✓</span> eval/runner.py 能自动运行全部用例并输出 Recall 指标<br>
+<span class="check">✓</span> 首次 Eval 报告已保存在 eval/reports/ 下<br>
+<span class="check">✓</span> CLI 入口 main.py 支持 analyze 和 eval 两个子命令<br>
+<span class="check">✓</span> python main.py analyze --path ./test_contracts 端到端输出完整报告
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 8 ==================== -->
+<div class="section" id="s8">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d8">Day 8</span> Docker 容器化 + Next.js 项目初始化</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：docker-compose up 一键启动三个容器（Next.js + Engine Worker + Redis）</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 1-7 的 MVP 全部完成。本地 CLI 版本能正常运行 <code>python main.py analyze --path ./test_contracts</code> 并输出完整报告。
+</div>
+
+<div class="why">
+<strong>🤔 为什么选 Next.js 全栈 + BullMQ 而不是 FastAPI + Celery？</strong><br>
+三个原因：<br>
+1. <strong>语言统一</strong>：前端（React）、API 层（Next.js API Routes）、任务调度（BullMQ）全部用 TypeScript，不需要在 Python 和 JS 之间切换心智<br>
+2. <strong>生态优势</strong>：Next.js 自带 SSR/SSG、路由、中间件、静态优化，比 FastAPI + 单文件 HTML 的开发体验好很多<br>
+3. <strong>BullMQ 对标 Celery</strong>：同样基于 Redis 的任务队列，但原生 TypeScript，和 Next.js 完美配合<br><br>
+代价是：Python 分析引擎和 Node.js Web 层之间需要通过 Redis 消息和子进程调用来桥接。但这反而是好的架构实践——<strong>引擎和 Web 层通过消息队列解耦，各自独立部署和扩展</strong>。
+</div>
+
+<h3>Step 1：理解新的容器架构</h3>
+
+<div class="diagram">
+docker-compose.yml 管理三个容器：
+
+┌──────────────────────────────────────────────────────────┐
+│                     docker network                        │
+│                                                           │
+│  ┌────────────────┐  ┌───────────────┐  ┌─────────────┐ │
+│  │    next         │  │    engine     │  │    redis     │ │
+│  │  Next.js App    │  │  Python 分析   │  │  消息队列    │ │
+│  │  (TypeScript)   │  │  引擎 Worker   │  │  + 状态存储  │ │
+│  │                 │  │               │  │             │ │
+│  │ • React 前端    │  │ • LangGraph   │  │  端口 6379   │ │
+│  │ • API Routes    │  │ • Slither     │  │             │ │
+│  │ • BullMQ 生产者 │  │ • Mythril     │  │             │ │
+│  │ • SSE 推送      │  │ • Solhint     │  │             │ │
+│  │                 │  │ • BullMQ 消费者│  │             │ │
+│  │  端口 3000      │  │  (bullmq-py)  │  │             │ │
+│  └──────┬─────────┘  └──────┬────────┘  └──────┬──────┘ │
+│         │                   │                   │        │
+│         └───────────────────┼───────────────────┘        │
+│                    Redis 消息通信                          │
+└──────────────────────────────────────────────────────────┘
+          ▲
+          │ HTTP :3000
+     用户浏览器
+
+核心变化 vs 原方案：
+• FastAPI → Next.js API Routes（TypeScript）
+• Celery  → BullMQ（Node.js 端生产任务）+ bullmq Python Worker（消费任务）
+• 单文件 HTML → React 组件 + SSR
+</div>
+
+<div class="why">
+<strong>🤔 Python Worker 怎么和 BullMQ 通信？</strong><br>
+BullMQ 的底层是 Redis 数据结构（List + Stream），不依赖 Node.js 运行时。Python 端有两个选择：<br>
+1. <strong>bullmq 的 Python 包</strong>：<code>pip install bullmq</code>，官方提供的 Python Worker SDK，直接消费 BullMQ 队列<br>
+2. <strong>自己读 Redis</strong>：通过 redis-py 直接操作 BullMQ 的底层 Redis 结构<br>
+推荐方案 1，最简洁。Next.js 端 <code>queue.add()</code> 发任务，Python 端 <code>Worker()</code> 收任务并执行。
+</div>
+
+<h3>Step 2：创建 Next.js 项目</h3>
+
+<div class="code"><span class="cm"># 在 smart-contract-analyzer 项目根目录下创建 web 子项目</span>
+<span class="kw">cd</span> smart-contract-analyzer
+<span class="kw">npx</span> create-next-app@latest web --typescript --tailwind --app --src-dir --no-eslint
+<span class="cm"># 选项：TypeScript=Yes, Tailwind=Yes, App Router=Yes, src/=Yes</span>
+
+<span class="cm"># 安装核心依赖</span>
+<span class="kw">cd</span> web
+<span class="kw">npm install</span> bullmq ioredis react-markdown remark-gfm
+<span class="kw">npm install -D</span> @types/node</div>
+
+<div class="note">
+<strong>💡 为什么用 App Router 而不是 Pages Router？</strong><br>
+Next.js App Router（/app 目录）是新一代路由方案，支持：React Server Components（服务端渲染组件，减少客户端 JS）、内置 Loading/Error UI、Route Handlers（替代 Pages Router 的 API Routes）。学新不学旧，App Router 是未来方向。
+</div>
+
+<h3>Step 3：编写 Dockerfile（两个镜像）</h3>
+
+<div class="code"><span class="cm"># Dockerfile.engine — Python 分析引擎</span>
+<span class="kw">FROM</span> python:3.11-slim
+
+<span class="kw">RUN</span> apt-get update && apt-get install -y --no-install-recommends \
+    git curl build-essential npm \
+    && rm -rf /var/lib/apt/lists/*
+
+<span class="cm"># Solhint (Node.js)</span>
+<span class="kw">RUN</span> npm install -g solhint
+
+<span class="cm"># Foundry</span>
+<span class="kw">RUN</span> curl -L https://foundry.paradigm.xyz | bash \
+    && /root/.foundry/bin/foundryup
+<span class="kw">ENV</span> PATH="/root/.foundry/bin:${PATH}"
+
+<span class="cm"># solc</span>
+<span class="kw">RUN</span> pip install solc-select && solc-select install 0.8.20 && solc-select use 0.8.20
+
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> pyproject.toml ./
+<span class="kw">RUN</span> pip install --no-cache-dir . && pip install bullmq  <span class="cm"># bullmq Python Worker</span>
+
+<span class="kw">COPY</span> src/ ./src/
+<span class="kw">COPY</span> eval/ ./eval/
+<span class="kw">COPY</span> main.py worker.py ./
+
+<span class="kw">RUN</span> mkdir -p /tmp/repos /app/reports
+
+<span class="kw">CMD</span> ["python", "worker.py"]</div>
+
+<div class="code"><span class="cm"># Dockerfile.web — Next.js 前端 + API</span>
+<span class="kw">FROM</span> node:20-alpine <span class="kw">AS</span> builder
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> web/package*.json ./
+<span class="kw">RUN</span> npm ci
+<span class="kw">COPY</span> web/ ./
+<span class="kw">RUN</span> npm run build
+
+<span class="kw">FROM</span> node:20-alpine <span class="kw">AS</span> runner
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> --from=builder /app/.next/standalone ./
+<span class="kw">COPY</span> --from=builder /app/.next/static ./.next/static
+<span class="kw">COPY</span> --from=builder /app/public ./public
+
+<span class="kw">EXPOSE</span> 3000
+<span class="kw">CMD</span> ["node", "server.js"]</div>
+
+<div class="why">
+<strong>🤔 为什么 Next.js 用多阶段构建？</strong><br>
+Next.js 的 node_modules 非常大（300MB+），但运行时只需要编译产物。多阶段构建：第一阶段装依赖 + 编译，第二阶段只复制编译结果（standalone 模式约 30MB），<strong>镜像体积从 800MB 降到 150MB</strong>。
+</div>
+
+<h3>Step 4：编写 docker-compose.yml</h3>
+
+<div class="code"><span class="cm"># docker-compose.yml</span>
+<span class="kw">services</span>:
+  <span class="fn">redis</span>:
+    <span class="kw">image</span>: redis:7-alpine
+    <span class="kw">ports</span>:
+      - "6379:6379"
+    <span class="kw">healthcheck</span>:
+      <span class="kw">test</span>: ["CMD", "redis-cli", "ping"]
+      <span class="kw">interval</span>: 5s
+      <span class="kw">retries</span>: 5
+
+  <span class="fn">next</span>:
+    <span class="kw">build</span>:
+      <span class="kw">context</span>: .
+      <span class="kw">dockerfile</span>: Dockerfile.web
+    <span class="kw">ports</span>:
+      - "3000:3000"
+    <span class="kw">environment</span>:
+      - REDIS_URL=redis://redis:6379
+      - REPORT_DIR=/app/reports
+    <span class="kw">volumes</span>:
+      - reports:/app/reports
+    <span class="kw">depends_on</span>:
+      redis:
+        <span class="kw">condition</span>: service_healthy
+
+  <span class="fn">engine</span>:
+    <span class="kw">build</span>:
+      <span class="kw">context</span>: .
+      <span class="kw">dockerfile</span>: Dockerfile.engine
+    <span class="kw">env_file</span>: .env              <span class="cm"># ETHERSCAN_API_KEY, OPENAI_API_KEY</span>
+    <span class="kw">environment</span>:
+      - REDIS_URL=redis://redis:6379
+      - REPORT_DIR=/app/reports
+    <span class="kw">volumes</span>:
+      - reports:/app/reports     <span class="cm"># 和 next 共享报告</span>
+      - /tmp/scsa-repos:/tmp/repos
+    <span class="kw">depends_on</span>:
+      redis:
+        <span class="kw">condition</span>: service_healthy
+
+<span class="kw">volumes</span>:
+  reports:</div>
+
+<div class="note">
+<strong>💡 注意 .env 只给 engine 容器</strong><br>
+Etherscan API Key 和 OpenAI API Key 是敏感信息，只有 engine 容器需要。Next.js 容器不直接调用这些 API，它只负责往 Redis 队列里放任务。这种隔离是安全最佳实践——<strong>Web 层不碰 API 密钥</strong>。
+</div>
+
+<h3>Step 5：验证容器启动</h3>
+
+<div class="code"><span class="cm"># 构建并启动</span>
+docker-compose build              <span class="cm"># engine 镜像约 10 分钟（Mythril/z3）</span>
+docker-compose up -d
+
+<span class="cm"># 检查三个服务</span>
+docker-compose ps
+<span class="cm"># 期望：redis (healthy), next (running :3000), engine (running)</span>
+
+<span class="cm"># 验证 engine 容器工具链</span>
+docker-compose exec engine slither --version
+docker-compose exec engine myth version
+docker-compose exec engine solhint --version
+docker-compose exec engine python -c "from bullmq import Worker; print('bullmq OK')"
+
+<span class="cm"># 验证 Next.js 启动</span>
+curl http://localhost:3000
+<span class="cm"># 应返回 Next.js 默认页面的 HTML</span></div>
+
+<h3>Day 8 交付检查清单</h3>
+<p>
+<span class="check">✓</span> web/ 目录下 Next.js 项目初始化完成（App Router + TypeScript + Tailwind）<br>
+<span class="check">✓</span> Dockerfile.engine 和 Dockerfile.web 分别编写完成<br>
+<span class="check">✓</span> docker-compose.yml 定义 redis + next + engine 三个服务<br>
+<span class="check">✓</span> <code>docker-compose up</code> 三个容器全部正常启动<br>
+<span class="check">✓</span> engine 容器内 Slither/Mythril/Solhint/bullmq 正常<br>
+<span class="check">✓</span> http://localhost:3000 能访问 Next.js 页面<br>
+<span class="check">✓</span> .env 只注入 engine 容器，Next.js 不碰 API 密钥
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 9 ==================== -->
+<div class="section" id="s9">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d9">Day 9</span> Next.js API Routes + BullMQ 任务队列</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：通过 Next.js API 提交分析任务，BullMQ 调度到 Python Worker 执行</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 8 三个容器全部启动正常，Next.js 能访问，engine 容器工具链可用
+</div>
+
+<div class="why">
+<strong>🤔 BullMQ 的工作原理</strong><br>
+BullMQ 基于 Redis Stream（不是简单的 List），提供：可靠的消息投递（失败自动重试）、任务进度上报、延迟任务、并发控制。<br><br>
+核心概念只有三个：<br>
+• <strong>Queue</strong>：队列，用来放任务（Next.js 端创建）<br>
+• <strong>Worker</strong>：消费者，从队列取任务执行（Python engine 端创建）<br>
+• <strong>Job</strong>：一个具体的任务实例，有 id、data、progress、状态<br>
+</div>
+
+<h3>Step 1：理解完整的异步工作流</h3>
+
+<div class="diagram">
+用户请求一次分析的完整时序：
+
+用户浏览器       Next.js (next 容器)      Python Worker (engine 容器)    Redis
+    │                  │                        │                       │
+    │ POST /api/analyze│                        │                       │
+    │─────────────────▶│                        │                       │
+    │                  │ queue.add(job) ─────────────────────────────▶  │
+    │ 200 {taskId}     │                        │                       │
+    │◀─────────────────│                        │ Worker.取到 job ◀──── │
+    │                  │                        │                       │
+    │ GET /api/stream  │                        │ 执行分析...            │
+    │ (SSE 连接)       │                        │ job.updateProgress()──▶│
+    │─────────────────▶│                        │                       │
+    │                  │ 监听 Redis 进度 ◀──────────────────────────── │
+    │ event: progress  │                        │                       │
+    │ data: {60%}      │                        │                       │
+    │◀─────────────────│                        │                       │
+    │                  │                        │ 完成！写报告到 /reports│
+    │ event: complete  │                        │ return result ────────▶│
+    │ data: {reportUrl}│                        │                       │
+    │◀─────────────────│                        │                       │
+    │                  │                        │                       │
+    │ GET /api/report  │                        │                       │
+    │─────────────────▶│ 读取共享 volume 报告文件│                       │
+    │ 200 (markdown)   │                        │                       │
+    │◀─────────────────│                        │                       │
+
+对比轮询方案的改进：
+• 用 SSE (Server-Sent Events) 替代 setInterval 轮询
+• 服务器主动推送进度，不需要客户端反复请求
+• 实时性更好（毫秒级 vs 秒级），网络开销更小
+</div>
+
+<h3>Step 2：Next.js 端 — 队列 + API Routes</h3>
+
+<div class="code"><span class="cm">// web/src/lib/queue.ts — BullMQ 队列实例（Next.js 端）</span>
+<span class="kw">import</span> { Queue } <span class="kw">from</span> <span class="str">'bullmq'</span>;
+<span class="kw">import</span> IORedis <span class="kw">from</span> <span class="str">'ioredis'</span>;
+
+<span class="cm">// Redis 连接（复用同一个连接）</span>
+<span class="kw">const</span> connection = <span class="kw">new</span> IORedis(process.env.REDIS_URL || <span class="str">'redis://localhost:6379'</span>, {
+  maxRetriesPerRequest: <span class="kw">null</span>,  <span class="cm">// BullMQ 要求</span>
+});
+
+<span class="cm">// 创建分析任务队列</span>
+<span class="kw">export const</span> analysisQueue = <span class="kw">new</span> Queue(<span class="str">'contract-analysis'</span>, { connection });
+
+<span class="cm">// 类型定义</span>
+<span class="kw">export interface</span> <span class="fn">AnalysisJobData</span> {
+  inputType: <span class="str">'onchain'</span> | <span class="str">'git'</span>;
+  inputValue: string;       <span class="cm">// 合约地址 or Git URL</span>
+  network: <span class="str">'mainnet'</span> | <span class="str">'sepolia'</span>;
+}
+
+<span class="kw">export interface</span> <span class="fn">AnalysisProgress</span> {
+  status: string;
+  progress: number;         <span class="cm">// 0-100</span>
+  currentStep: string;
+  reportUrl?: string;
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/api/analyze/route.ts — 提交分析任务</span>
+<span class="kw">import</span> { NextResponse } <span class="kw">from</span> <span class="str">'next/server'</span>;
+<span class="kw">import</span> { analysisQueue, AnalysisJobData } <span class="kw">from</span> <span class="str">'@/lib/queue'</span>;
+
+<span class="kw">export async function</span> <span class="fn">POST</span>(request: Request) {
+  <span class="kw">const</span> body: AnalysisJobData = <span class="kw">await</span> request.json();
+
+  <span class="cm">// 参数校验</span>
+  <span class="kw">if</span> (!body.inputValue) {
+    <span class="kw">return</span> NextResponse.json({ error: <span class="str">'inputValue 不能为空'</span> }, { status: 400 });
+  }
+
+  <span class="cm">// 添加任务到 BullMQ 队列</span>
+  <span class="kw">const</span> job = <span class="kw">await</span> analysisQueue.add(<span class="str">'analyze'</span>, body, {
+    removeOnComplete: { age: 3600 },  <span class="cm">// 完成后保留 1 小时</span>
+    removeOnFail: { age: 86400 },     <span class="cm">// 失败后保留 24 小时</span>
+  });
+
+  <span class="kw">return</span> NextResponse.json({
+    taskId: job.id,
+    status: <span class="str">'pending'</span>,
+    message: <span class="str">'任务已提交'</span>,
+  });
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/api/task/[taskId]/route.ts — 查询任务状态</span>
+<span class="kw">import</span> { NextResponse } <span class="kw">from</span> <span class="str">'next/server'</span>;
+<span class="kw">import</span> { analysisQueue } <span class="kw">from</span> <span class="str">'@/lib/queue'</span>;
+
+<span class="kw">export async function</span> <span class="fn">GET</span>(
+  request: Request,
+  { params }: { params: { taskId: string } }
+) {
+  <span class="kw">const</span> job = <span class="kw">await</span> analysisQueue.getJob(params.taskId);
+
+  <span class="kw">if</span> (!job) {
+    <span class="kw">return</span> NextResponse.json({ error: <span class="str">'任务不存在'</span> }, { status: 404 });
+  }
+
+  <span class="kw">const</span> state = <span class="kw">await</span> job.getState();   <span class="cm">// waiting | active | completed | failed</span>
+  <span class="kw">const</span> progress = job.progress || { status: state, progress: 0, currentStep: <span class="str">''</span> };
+
+  <span class="kw">return</span> NextResponse.json({
+    taskId: job.id,
+    state,
+    ...progress,
+    result: state === <span class="str">'completed'</span> ? job.returnvalue : <span class="kw">undefined</span>,
+    error: state === <span class="str">'failed'</span> ? job.failedReason : <span class="kw">undefined</span>,
+  });
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/api/stream/[taskId]/route.ts — SSE 实时推送进度</span>
+<span class="kw">import</span> { analysisQueue } <span class="kw">from</span> <span class="str">'@/lib/queue'</span>;
+<span class="kw">import</span> { QueueEvents } <span class="kw">from</span> <span class="str">'bullmq'</span>;
+<span class="kw">import</span> IORedis <span class="kw">from</span> <span class="str">'ioredis'</span>;
+
+<span class="kw">export async function</span> <span class="fn">GET</span>(
+  request: Request,
+  { params }: { params: { taskId: string } }
+) {
+  <span class="kw">const</span> encoder = <span class="kw">new</span> TextEncoder();
+  <span class="kw">const</span> stream = <span class="kw">new</span> ReadableStream({
+    <span class="kw">async</span> start(controller) {
+      <span class="kw">const</span> connection = <span class="kw">new</span> IORedis(process.env.REDIS_URL!);
+      <span class="kw">const</span> queueEvents = <span class="kw">new</span> QueueEvents(<span class="str">'contract-analysis'</span>, { connection });
+
+      <span class="cm">// 监听进度更新</span>
+      queueEvents.on(<span class="str">'progress'</span>, ({ jobId, data }) => {
+        <span class="kw">if</span> (jobId === params.taskId) {
+          controller.enqueue(encoder.encode(
+            `data: ${JSON.stringify(data)}\n\n`
+          ));
+        }
+      });
+
+      <span class="cm">// 监听完成</span>
+      queueEvents.on(<span class="str">'completed'</span>, ({ jobId, returnvalue }) => {
+        <span class="kw">if</span> (jobId === params.taskId) {
+          controller.enqueue(encoder.encode(
+            `event: complete\ndata: ${JSON.stringify(returnvalue)}\n\n`
+          ));
+          controller.close();
+          connection.disconnect();
+        }
+      });
+
+      <span class="cm">// 监听失败</span>
+      queueEvents.on(<span class="str">'failed'</span>, ({ jobId, failedReason }) => {
+        <span class="kw">if</span> (jobId === params.taskId) {
+          controller.enqueue(encoder.encode(
+            `event: error\ndata: ${JSON.stringify({ error: failedReason })}\n\n`
+          ));
+          controller.close();
+          connection.disconnect();
+        }
+      });
+    }
+  });
+
+  <span class="kw">return new</span> Response(stream, {
+    headers: {
+      <span class="str">'Content-Type'</span>: <span class="str">'text/event-stream'</span>,
+      <span class="str">'Cache-Control'</span>: <span class="str">'no-cache'</span>,
+      <span class="str">'Connection'</span>: <span class="str">'keep-alive'</span>,
+    },
+  });
+}</div>
+
+<div class="why">
+<strong>🤔 为什么用 SSE 而不是 WebSocket？</strong><br>
+SSE（Server-Sent Events）是 HTTP 长连接的单向推送，天然适合"服务器 → 客户端"的进度推送场景。对比 WebSocket：<br>
+• SSE 是普通 HTTP，不需要额外的握手协议，CDN/代理/Nginx 天然支持<br>
+• Next.js Route Handler 原生支持 ReadableStream，不需要额外库<br>
+• 我们的场景只需要服务器推客户端（进度），不需要双向通信<br>
+WebSocket 适合聊天、实时协作这种双向场景，进度推送用 SSE 更轻量。
+</div>
+
+<h3>Step 3：Python 端 — BullMQ Worker</h3>
+
+<div class="code"><span class="cm"># worker.py — Python 端 BullMQ Worker（运行在 engine 容器内）</span>
+<span class="kw">import</span> asyncio, subprocess, os, json
+<span class="kw">from</span> bullmq <span class="kw">import</span> Worker
+
+<span class="kw">async def</span> <span class="fn">process_analysis</span>(job, token):
+    <span class="str">"""处理一个分析任务"""</span>
+    data = job.data
+    input_type = data[<span class="str">"inputType"</span>]
+    input_value = data[<span class="str">"inputValue"</span>]
+    network = data.get(<span class="str">"network"</span>, <span class="str">"mainnet"</span>)
+
+    <span class="cm"># ---- 1. Git Clone ----</span>
+    <span class="kw">if</span> input_type == <span class="str">"git"</span>:
+        <span class="kw">await</span> job.updateProgress({
+            <span class="str">"status"</span>: <span class="str">"cloning"</span>, <span class="str">"progress"</span>: 10,
+            <span class="str">"currentStep"</span>: f<span class="str">"正在克隆仓库: {input_value}"</span>,
+        })
+        repo_dir = f<span class="str">"/tmp/repos/{job.id}"</span>
+        subprocess.run(
+            [<span class="str">"git"</span>, <span class="str">"clone"</span>, <span class="str">"--depth"</span>, <span class="str">"1"</span>, input_value, repo_dir],
+            check=True, timeout=120,
+        )
+        <span class="cm"># 自动检测项目类型并安装依赖</span>
+        <span class="kw">if</span> os.path.exists(f<span class="str">"{repo_dir}/package.json"</span>):
+            subprocess.run([<span class="str">"npm"</span>, <span class="str">"install"</span>], cwd=repo_dir, timeout=120)
+        <span class="kw">elif</span> os.path.exists(f<span class="str">"{repo_dir}/foundry.toml"</span>):
+            subprocess.run([<span class="str">"forge"</span>, <span class="str">"install"</span>], cwd=repo_dir, timeout=120)
+        input_type = <span class="str">"local"</span>
+        input_value = repo_dir
+
+    <span class="cm"># ---- 2. 运行分析引擎（复用 Day 1-7 的 LangGraph）----</span>
+    <span class="kw">await</span> job.updateProgress({
+        <span class="str">"status"</span>: <span class="str">"scanning"</span>, <span class="str">"progress"</span>: 30,
+        <span class="str">"currentStep"</span>: <span class="str">"运行 Slither + Mythril + Solhint..."</span>,
+    })
+
+    <span class="kw">from</span> src.graph.graph <span class="kw">import</span> build_graph
+    app = build_graph()
+    result = <span class="kw">await</span> app.ainvoke({
+        <span class="str">"input_type"</span>: input_type,
+        <span class="str">"input_path"</span>: input_value,
+        <span class="str">"network"</span>: network,
+        <span class="cm"># ... 初始化其他 State 字段 ...</span>
+    })
+
+    <span class="cm"># ---- 3. 保存报告 ----</span>
+    <span class="kw">await</span> job.updateProgress({
+        <span class="str">"status"</span>: <span class="str">"generating"</span>, <span class="str">"progress"</span>: 90,
+        <span class="str">"currentStep"</span>: <span class="str">"生成报告..."</span>,
+    })
+    report_dir = os.getenv(<span class="str">"REPORT_DIR"</span>, <span class="str">"/app/reports"</span>)
+    report_path = f<span class="str">"{report_dir}/{job.id}.md"</span>
+    <span class="kw">with</span> open(report_path, <span class="str">"w"</span>) <span class="kw">as</span> f:
+        f.write(result[<span class="str">"report"</span>])
+
+    <span class="cm"># 返回结果（Next.js 端通过 job.returnvalue 拿到）</span>
+    <span class="kw">return</span> {
+        <span class="str">"reportUrl"</span>: f<span class="str">"/api/report/{job.id}"</span>,
+        <span class="str">"summary"</span>: result.get(<span class="str">"summary"</span>, {}),
+    }
+
+<span class="kw">async def</span> <span class="fn">main</span>():
+    worker = Worker(
+        <span class="str">"contract-analysis"</span>,      <span class="cm"># 队列名（和 Next.js 端一致）</span>
+        process_analysis,
+        {<span class="str">"connection"</span>: os.getenv(<span class="str">"REDIS_URL"</span>, <span class="str">"redis://localhost:6379"</span>),
+         <span class="str">"concurrency"</span>: 2},       <span class="cm"># 最多同时处理 2 个任务</span>
+    )
+    print(<span class="str">"🚀 Engine Worker 已启动，等待任务..."</span>)
+    <span class="kw">while True</span>:
+        <span class="kw">await</span> asyncio.sleep(1)
+
+asyncio.run(main())</div>
+
+<div class="note">
+<strong>💡 进度更新的通信链</strong><br>
+Python Worker 调用 <code>job.updateProgress()</code> → BullMQ 把进度写入 Redis Stream → Next.js 端的 <code>QueueEvents</code> 监听到变化 → 通过 SSE 推送到浏览器。整个链路是：<strong>Python → Redis → Node.js → 浏览器</strong>，每一步都是事件驱动，没有轮询。
+</div>
+
+<h3>Step 4：报告下载 API</h3>
+
+<div class="code"><span class="cm">// web/src/app/api/report/[taskId]/route.ts — 返回报告文件</span>
+<span class="kw">import</span> { NextResponse } <span class="kw">from</span> <span class="str">'next/server'</span>;
+<span class="kw">import</span> { readFile } <span class="kw">from</span> <span class="str">'fs/promises'</span>;
+<span class="kw">import</span> path <span class="kw">from</span> <span class="str">'path'</span>;
+
+<span class="kw">export async function</span> <span class="fn">GET</span>(
+  request: Request,
+  { params }: { params: { taskId: string } }
+) {
+  <span class="kw">const</span> reportDir = process.env.REPORT_DIR || <span class="str">'./reports'</span>;
+  <span class="kw">const</span> reportPath = path.join(reportDir, `${params.taskId}.md`);
+
+  <span class="kw">try</span> {
+    <span class="kw">const</span> content = <span class="kw">await</span> readFile(reportPath, <span class="str">'utf-8'</span>);
+    <span class="kw">return new</span> Response(content, {
+      headers: { <span class="str">'Content-Type'</span>: <span class="str">'text/markdown; charset=utf-8'</span> },
+    });
+  } <span class="kw">catch</span> {
+    <span class="kw">return</span> NextResponse.json({ error: <span class="str">'报告不存在'</span> }, { status: 404 });
+  }
+}</div>
+
+<h3>Step 5：测试 API</h3>
+
+<div class="code"><span class="cm"># 重新构建并启动</span>
+docker-compose up -d --build
+
+<span class="cm"># 测试提交任务</span>
+curl -X POST http://localhost:3000/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"inputType":"onchain","inputValue":"0xdAC17F958D2ee523a2206206994597C13D831ec7","network":"mainnet"}'
+
+<span class="cm"># 测试 SSE 进度流</span>
+curl -N http://localhost:3000/api/stream/{taskId}
+<span class="cm"># 会持续输出：</span>
+<span class="cm"># data: {"status":"scanning","progress":30,"currentStep":"运行 Slither..."}</span>
+<span class="cm"># data: {"status":"analyzing","progress":60,"currentStep":"LLM 分析中..."}</span>
+<span class="cm"># event: complete</span>
+<span class="cm"># data: {"reportUrl":"/api/report/xxx"}</span>
+
+<span class="cm"># 测试 Git 仓库</span>
+curl -X POST http://localhost:3000/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"inputType":"git","inputValue":"https://github.com/OpenZeppelin/openzeppelin-contracts","network":"mainnet"}'</div>
+
+<h3>Day 9 交付检查清单</h3>
+<p>
+<span class="check">✓</span> web/src/lib/queue.ts — BullMQ 队列实例<br>
+<span class="check">✓</span> web/src/app/api/analyze/route.ts — 提交任务 API<br>
+<span class="check">✓</span> web/src/app/api/task/[taskId]/route.ts — 查询状态 API<br>
+<span class="check">✓</span> web/src/app/api/stream/[taskId]/route.ts — SSE 进度推送<br>
+<span class="check">✓</span> web/src/app/api/report/[taskId]/route.ts — 报告下载<br>
+<span class="check">✓</span> worker.py — Python BullMQ Worker，复用 LangGraph 引擎<br>
+<span class="check">✓</span> 端到端：POST → BullMQ → Python Worker → 报告 → SSE 推送完成<br>
+<span class="check">✓</span> Git 仓库输入：clone → 自动检测项目类型 → 分析
+</p>
+
+</div></div></div>
+
+<!-- ==================== Day 10 ==================== -->
+<div class="section" id="s10">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2><span class="day-tag d10">Day 10</span> React 前端页面 + 完整联调</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目标：用户在浏览器上完成"提交→实时看进度→看报告→下载"全流程</h3>
+
+<div class="dep">
+<strong>📌 前置依赖</strong><br>
+Day 9 的全部 API 可用（前端组件调用 Day 9 的 Route Handlers）
+</div>
+
+<div class="why">
+<strong>🤔 用 React 组件 vs 单文件 HTML，区别在哪？</strong><br>
+功能上区别不大，体验上天差地别：<br>
+• <strong>状态管理</strong>：React 的 useState/useEffect 天然管理 loading/progress/report 三个状态，不需要手动操作 DOM<br>
+• <strong>组件复用</strong>：进度条、报告卡片可以抽成独立组件，以后加"历史记录"页面直接复用<br>
+• <strong>Tailwind CSS</strong>：utility-first 样式，写起来极快，不需要单独维护 CSS 文件<br>
+• <strong>SSR</strong>：报告页面可以服务端渲染，有利于 SEO（如果以后公开分享报告）
+</div>
+
+<h3>Step 1：页面结构</h3>
+
+<div class="diagram">
+Next.js App Router 页面结构：
+
+web/src/app/
+├── layout.tsx          ← 全局布局（深色主题、导航栏）
+├── page.tsx            ← 首页（提交表单 + 进度 + 报告）
+├── api/
+│   ├── analyze/route.ts
+│   ├── task/[taskId]/route.ts
+│   ├── stream/[taskId]/route.ts
+│   └── report/[taskId]/route.ts
+└── components/
+    ├── AnalyzeForm.tsx    ← 输入表单组件
+    ├── ProgressBar.tsx    ← 进度条组件（SSE 驱动）
+    └── ReportViewer.tsx   ← 报告渲染组件（Markdown → React）
+</div>
+
+<h3>Step 2：核心前端组件</h3>
+
+<div class="code"><span class="cm">// web/src/app/page.tsx — 首页</span>
+<span class="str">'use client'</span>;
+<span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> AnalyzeForm <span class="kw">from</span> <span class="str">'./components/AnalyzeForm'</span>;
+<span class="kw">import</span> ProgressBar <span class="kw">from</span> <span class="str">'./components/ProgressBar'</span>;
+<span class="kw">import</span> ReportViewer <span class="kw">from</span> <span class="str">'./components/ReportViewer'</span>;
+
+<span class="kw">export default function</span> <span class="fn">Home</span>() {
+  <span class="kw">const</span> [taskId, setTaskId] = useState&lt;string | null&gt;(<span class="kw">null</span>);
+  <span class="kw">const</span> [reportUrl, setReportUrl] = useState&lt;string | null&gt;(<span class="kw">null</span>);
+
+  <span class="kw">return</span> (
+    &lt;main className=<span class="str">"min-h-screen bg-[#0a0e17] text-gray-200"</span>&gt;
+      &lt;div className=<span class="str">"max-w-3xl mx-auto px-4 py-12"</span>&gt;
+        &lt;h1 className=<span class="str">"text-3xl font-bold text-center mb-8
+                        bg-gradient-to-r from-red-500 via-amber-500 to-green-500
+                        bg-clip-text text-transparent"</span>&gt;
+          智能合约安全分析器
+        &lt;/h1&gt;
+
+        <span class="cm">{/* 提交表单 */}</span>
+        &lt;AnalyzeForm onSubmit={setTaskId} disabled={!!taskId && !reportUrl} /&gt;
+
+        <span class="cm">{/* 进度条（提交后显示）*/}</span>
+        {taskId && !reportUrl && (
+          &lt;ProgressBar
+            taskId={taskId}
+            onComplete={(url) => setReportUrl(url)}
+            onError={() => setTaskId(<span class="kw">null</span>)}
+          /&gt;
+        )}
+
+        <span class="cm">{/* 报告查看器（完成后显示）*/}</span>
+        {reportUrl && (
+          &lt;ReportViewer
+            reportUrl={reportUrl}
+            onNewAnalysis={() => { setTaskId(<span class="kw">null</span>); setReportUrl(<span class="kw">null</span>); }}
+          /&gt;
+        )}
+      &lt;/div&gt;
+    &lt;/main&gt;
+  );
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/components/AnalyzeForm.tsx — 输入表单</span>
+<span class="str">'use client'</span>;
+<span class="kw">import</span> { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+
+<span class="kw">export default function</span> <span class="fn">AnalyzeForm</span>({
+  onSubmit, disabled
+}: {
+  onSubmit: (taskId: string) => void;
+  disabled: boolean;
+}) {
+  <span class="kw">const</span> [inputType, setInputType] = useState(<span class="str">'onchain'</span>);
+  <span class="kw">const</span> [inputValue, setInputValue] = useState(<span class="str">''</span>);
+  <span class="kw">const</span> [network, setNetwork] = useState(<span class="str">'mainnet'</span>);
+  <span class="kw">const</span> [loading, setLoading] = useState(<span class="kw">false</span>);
+
+  <span class="kw">const</span> handleSubmit = <span class="kw">async</span> () => {
+    setLoading(<span class="kw">true</span>);
+    <span class="kw">const</span> resp = <span class="kw">await</span> fetch(<span class="str">'/api/analyze'</span>, {
+      method: <span class="str">'POST'</span>,
+      headers: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+      body: JSON.stringify({ inputType, inputValue, network }),
+    });
+    <span class="kw">const</span> data = <span class="kw">await</span> resp.json();
+    setLoading(<span class="kw">false</span>);
+    onSubmit(data.taskId);
+  };
+
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"bg-[#161b22] border border-[#30363d] rounded-xl p-6 mb-6"</span>&gt;
+      <span class="cm">{/* 输入模式选择 */}</span>
+      &lt;div className=<span class="str">"flex gap-3 mb-4"</span>&gt;
+        {[{v:<span class="str">'onchain'</span>, l:<span class="str">'链上合约'</span>}, {v:<span class="str">'git'</span>, l:<span class="str">'Git 仓库'</span>}].map(opt =&gt;
+          &lt;button key={opt.v}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition
+              ${inputType===opt.v
+                ? <span class="str">'bg-red-500/20 text-red-400 border border-red-500/50'</span>
+                : <span class="str">'bg-[#0d1117] text-gray-400 border border-[#30363d] hover:border-gray-500'</span>}`}
+            onClick={() =&gt; setInputType(opt.v)}&gt;
+            {opt.l}
+          &lt;/button&gt;
+        )}
+      &lt;/div&gt;
+
+      <span class="cm">{/* 输入框 */}</span>
+      &lt;input
+        className=<span class="str">"w-full p-3 bg-[#0d1117] border border-[#30363d] rounded-lg
+                   text-gray-200 placeholder-gray-600 mb-4"</span>
+        placeholder={inputType === <span class="str">'git'</span> ? <span class="str">'https://github.com/user/repo'</span> : <span class="str">'0x...'</span>}
+        value={inputValue}
+        onChange={e =&gt; setInputValue(e.target.value)}
+      /&gt;
+
+      <span class="cm">{/* 网络选择（仅链上模式显示）*/}</span>
+      {inputType === <span class="str">'onchain'</span> && (
+        &lt;select className=<span class="str">"w-full p-3 bg-[#0d1117] border border-[#30363d] rounded-lg
+                            text-gray-200 mb-4"</span>
+          value={network} onChange={e =&gt; setNetwork(e.target.value)}&gt;
+          &lt;option value=<span class="str">"mainnet"</span>&gt;Ethereum Mainnet&lt;/option&gt;
+          &lt;option value=<span class="str">"sepolia"</span>&gt;Sepolia Testnet&lt;/option&gt;
+        &lt;/select&gt;
+      )}
+
+      <span class="cm">{/* 提交按钮 */}</span>
+      &lt;button
+        className=<span class="str">"w-full py-3 bg-red-500 hover:bg-red-600 disabled:bg-gray-700
+                   text-white font-medium rounded-lg transition"</span>
+        onClick={handleSubmit}
+        disabled={disabled || loading || !inputValue}&gt;
+        {loading ? <span class="str">'提交中...'</span> : <span class="str">'开始分析'</span>}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/components/ProgressBar.tsx — SSE 驱动的进度条</span>
+<span class="str">'use client'</span>;
+<span class="kw">import</span> { useEffect, useState } <span class="kw">from</span> <span class="str">'react'</span>;
+
+<span class="kw">export default function</span> <span class="fn">ProgressBar</span>({
+  taskId, onComplete, onError
+}: {
+  taskId: string;
+  onComplete: (reportUrl: string) => void;
+  onError: () => void;
+}) {
+  <span class="kw">const</span> [progress, setProgress] = useState(0);
+  <span class="kw">const</span> [step, setStep] = useState(<span class="str">'排队中...'</span>);
+
+  useEffect(() => {
+    <span class="cm">// 建立 SSE 连接</span>
+    <span class="kw">const</span> source = <span class="kw">new</span> EventSource(`/api/stream/${taskId}`);
+
+    source.onmessage = (e) => {
+      <span class="kw">const</span> data = JSON.parse(e.data);
+      setProgress(data.progress);
+      setStep(data.currentStep);
+    };
+
+    source.addEventListener(<span class="str">'complete'</span>, (e) => {
+      <span class="kw">const</span> data = JSON.parse(e.data);
+      source.close();
+      onComplete(data.reportUrl);
+    });
+
+    source.addEventListener(<span class="str">'error'</span>, (e) => {
+      source.close();
+      onError();
+    });
+
+    <span class="kw">return</span> () => source.close();
+  }, [taskId]);
+
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"bg-[#161b22] border border-[#30363d] rounded-xl p-6 mb-6"</span>&gt;
+      &lt;h3 className=<span class="str">"text-sm font-medium text-gray-400 mb-3"</span>&gt;分析进度&lt;/h3&gt;
+      &lt;div className=<span class="str">"h-2 bg-[#21262d] rounded-full overflow-hidden"</span>&gt;
+        &lt;div
+          className=<span class="str">"h-full bg-gradient-to-r from-red-500 to-amber-500
+                     rounded-full transition-all duration-500"</span>
+          style={{ width: `${progress}%` }}
+        /&gt;
+      &lt;/div&gt;
+      &lt;p className=<span class="str">"mt-2 text-sm text-gray-500"</span>&gt;{progress}% — {step}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</div>
+
+<div class="code"><span class="cm">// web/src/app/components/ReportViewer.tsx — Markdown 报告渲染</span>
+<span class="str">'use client'</span>;
+<span class="kw">import</span> { useEffect, useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> ReactMarkdown <span class="kw">from</span> <span class="str">'react-markdown'</span>;
+<span class="kw">import</span> remarkGfm <span class="kw">from</span> <span class="str">'remark-gfm'</span>;
+
+<span class="kw">export default function</span> <span class="fn">ReportViewer</span>({
+  reportUrl, onNewAnalysis
+}: {
+  reportUrl: string;
+  onNewAnalysis: () => void;
+}) {
+  <span class="kw">const</span> [markdown, setMarkdown] = useState(<span class="str">''</span>);
+
+  useEffect(() => {
+    fetch(reportUrl).then(r => r.text()).then(setMarkdown);
+  }, [reportUrl]);
+
+  <span class="kw">return</span> (
+    &lt;div className=<span class="str">"bg-[#161b22] border border-[#30363d] rounded-xl p-6"</span>&gt;
+      &lt;div className=<span class="str">"flex justify-between items-center mb-4"</span>&gt;
+        &lt;h3 className=<span class="str">"text-lg font-medium"</span>&gt;分析报告&lt;/h3&gt;
+        &lt;div className=<span class="str">"flex gap-2"</span>&gt;
+          &lt;a href={reportUrl} download
+            className=<span class="str">"px-3 py-1.5 text-sm bg-[#0d1117] border border-[#30363d]
+                       rounded-lg hover:border-gray-500 transition"</span>&gt;
+            下载 Markdown
+          &lt;/a&gt;
+          &lt;button onClick={onNewAnalysis}
+            className=<span class="str">"px-3 py-1.5 text-sm bg-red-500/20 text-red-400
+                       border border-red-500/50 rounded-lg hover:bg-red-500/30 transition"</span>&gt;
+            新的分析
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      <span class="cm">{/* Markdown 渲染区域 */}</span>
+      &lt;div className=<span class="str">"prose prose-invert prose-sm max-w-none
+                      max-h-[600px] overflow-y-auto"</span>&gt;
+        &lt;ReactMarkdown remarkPlugins={[remarkGfm]}&gt;
+          {markdown}
+        &lt;/ReactMarkdown&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</div>
+
+<div class="note">
+<strong>💡 react-markdown + remark-gfm</strong><br>
+<code>react-markdown</code> 把 Markdown 渲染成 React 组件（不是 dangerouslySetInnerHTML），安全且可定制。<code>remark-gfm</code> 插件支持 GitHub Flavored Markdown 语法：表格、任务列表、删除线。我们的报告中有大量表格（漏洞列表、风险矩阵），必须有 GFM 支持。
+</div>
+
+<h3>Step 3：完整联调</h3>
+
+<div class="code"><span class="cm"># 重新构建并启动</span>
+docker-compose up -d --build
+
+<span class="cm"># 浏览器打开 http://localhost:3000</span>
+
+<span class="cm"># 联调测试清单：</span>
+<span class="cm"># 1. 链上合约：输入 USDT 0xdAC17F958D2ee523a2206206994597C13D831ec7</span>
+<span class="cm">#    → 进度条实时跳动（SSE 推送）→ 报告渲染 → 下载</span>
+<span class="cm"># 2. Git 仓库：输入一个 Solidity 项目的 GitHub URL</span>
+<span class="cm">#    → "正在克隆仓库" → "运行 Slither" → ... → 报告</span>
+<span class="cm"># 3. 错误处理：输入无效地址 → SSE 收到 error 事件 → UI 友好提示</span>
+<span class="cm"># 4. "新的分析"按钮：点击后重置 UI，可以再次提交</span>
+<span class="cm"># 5. 检查报告中的表格（风险矩阵）渲染是否正确</span></div>
+
+<h3>Step 4：最终项目目录结构</h3>
+
+<div class="code">smart-contract-analyzer/
+├── <span class="hl">Dockerfile.engine</span>           <span class="cm"># Python 分析引擎镜像</span>
+├── <span class="hl">Dockerfile.web</span>              <span class="cm"># Next.js 前端+API 镜像</span>
+├── <span class="hl">docker-compose.yml</span>          <span class="cm"># 三服务编排</span>
+├── <span class="hl">worker.py</span>                   <span class="cm"># BullMQ Python Worker 入口</span>
+├── pyproject.toml
+├── .env.example
+├── main.py                     <span class="cm"># CLI 入口（Day 7）</span>
+│
+├── <span class="hl">web/</span>                         <span class="cm"># Next.js 项目（Day 8-10）</span>
+│   ├── package.json
+│   ├── next.config.js
+│   ├── tailwind.config.ts
+│   └── src/
+│       ├── lib/
+│       │   └── queue.ts         <span class="cm"># BullMQ 队列实例</span>
+│       └── app/
+│           ├── layout.tsx       <span class="cm"># 全局布局</span>
+│           ├── page.tsx         <span class="cm"># 首页</span>
+│           ├── components/
+│           │   ├── AnalyzeForm.tsx
+│           │   ├── ProgressBar.tsx
+│           │   └── ReportViewer.tsx
+│           └── api/
+│               ├── analyze/route.ts
+│               ├── task/[taskId]/route.ts
+│               ├── stream/[taskId]/route.ts
+│               └── report/[taskId]/route.ts
+│
+├── src/                         <span class="cm"># Python 分析引擎（Day 1-7）</span>
+│   ├── graph/
+│   ├── tools/
+│   ├── prompts/
+│   ├── report/
+│   └── tracing/
+│
+├── eval/                        <span class="cm"># 评估集（Day 7）</span>
+└── test_contracts/              <span class="cm"># 测试合约（Day 1）</span></div>
+
+<h3>Day 10 交付检查清单</h3>
+<p>
+<span class="check">✓</span> web/src/app/page.tsx + 3 个组件完成<br>
+<span class="check">✓</span> http://localhost:3000 打开页面，深色主题，UI 美观<br>
+<span class="check">✓</span> 链上合约分析：输入地址 → SSE 实时进度 → 报告渲染 → 下载<br>
+<span class="check">✓</span> Git 仓库分析：输入 URL → clone → 分析 → 报告<br>
+<span class="check">✓</span> 报告表格正确渲染（react-markdown + remark-gfm）<br>
+<span class="check">✓</span> 错误场景：友好提示，不会卡死<br>
+<span class="check">✓</span> "新的分析"按钮正常重置 UI<br>
+<span class="check">✓</span> <code>docker-compose up</code> 一键启动，用户零配置
+</p>
+
+</div></div></div>
+
+<!-- ==================== 总结 ==================== -->
+<div class="section" id="s11">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>📌 总结：你学到了什么</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>10 天的技术收获</h3>
+
+<table>
+<tr><th>天</th><th>核心技能</th><th>以后做 Agent 项目时的通用经验</th></tr>
+<tr><td><span class="day-tag d1">Day 1</span></td><td>项目脚手架 + State 设计</td><td><strong>先定义数据契约</strong>，再写代码。State 就是 Agent 的"数据库 schema"。</td></tr>
+<tr><td><span class="day-tag d2">Day 2</span></td><td>工具封装 + 标准化输出</td><td><strong>工具必须独立可测</strong>。统一返回格式让下游消费者不用关心工具内部实现。</td></tr>
+<tr><td><span class="day-tag d3">Day 3</span></td><td>LangGraph 状态图 + 条件路由</td><td><strong>渐进式组装</strong>：先占位跑通管道，再逐步替换真实实现。</td></tr>
+<tr><td><span class="day-tag d4">Day 4</span></td><td>Prompt 工程 + 结构化输出</td><td><strong>Prompt 是 Agent 的灵魂</strong>。温度 0 + JSON 模板 + 迭代调优是标准做法。</td></tr>
+<tr><td><span class="day-tag d5">Day 5</span></td><td>报告生成 + 用户体验</td><td><strong>产出物的质量决定 Agent 的价值感</strong>。模板化 + 结构化 = 专业感。</td></tr>
+<tr><td><span class="day-tag d6">Day 6</span></td><td>Tracing + Checkpoint</td><td><strong>可观测 + 可恢复是生产级 Agent 的标配</strong>。没有它们，问题无法定位，失败无法恢复。</td></tr>
+<tr><td><span class="day-tag d7">Day 7</span></td><td>Eval 评估 + CLI</td><td><strong>没有 Eval 就没有迭代</strong>。Eval 是量化改进的唯一方式。</td></tr>
+<tr><td><span class="day-tag d8">Day 8</span></td><td>Docker + Next.js 初始化</td><td><strong>环境即代码</strong>。两个 Dockerfile 分离关注点：引擎归引擎、Web 归 Web。</td></tr>
+<tr><td><span class="day-tag d9">Day 9</span></td><td>API Routes + BullMQ</td><td><strong>耗时任务必须异步</strong>。BullMQ 队列 + SSE 推送是现代全栈的标准异步模式。</td></tr>
+<tr><td><span class="day-tag d10">Day 10</span></td><td>React 前端 + 联调</td><td><strong>好的产品 = 强大的引擎 + 友好的入口</strong>。组件化 UI + 实时进度 = 专业产品感。</td></tr>
+</table>
+
+<h3>通用 Agent 开发方法论</h3>
+
+<div class="good">
+<strong>这 10 天的搭建顺序，就是一个从开发到上线的完整 Agent 项目框架：</strong><br><br>
+<strong>Phase 1: 核心引擎（Day 1-7）</strong><br>
+1. <strong>定义数据流</strong>（State）→ 知道数据怎么在系统中流动<br>
+2. <strong>构建工具层</strong>（Tools）→ 让 Agent 有"手和脚"<br>
+3. <strong>组装编排层</strong>（Graph）→ 让工具按正确顺序执行<br>
+4. <strong>注入智能层</strong>（Prompts）→ 让 LLM 做工具做不到的深度分析<br>
+5. <strong>打磨输出层</strong>（Report）→ 让结果有价值<br>
+6. <strong>加入工程层</strong>（Tracing/Checkpoint）→ 让系统可靠<br>
+7. <strong>建立评估层</strong>（Eval）→ 让改进可量化<br><br>
+<strong>Phase 2: 服务化交付（Day 8-10）</strong><br>
+8. <strong>容器化</strong>（Docker）→ 让环境可复现，零配置部署<br>
+9. <strong>API + 队列</strong>（Next.js + BullMQ）→ 全栈 TypeScript，SSE 实时推送<br>
+10. <strong>产品化</strong>（React UI）→ 组件化前端，让用户无需技术背景就能使用<br><br>
+不管你以后做什么 Agent（代码审查 Agent、文档分析 Agent、数据处理 Agent），这套方法论都适用。先把引擎做好（Phase 1），再包装上线（Phase 2）。
+</div>
+
+</div></div></div>
+
+</div>
+
+<script>
+// 默认只展开总览
+document.querySelectorAll('.section').forEach((s, i) => {
+    if (i !== 0) s.classList.remove('open');
+});
+</script>
+</body>
+</html>

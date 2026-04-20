@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目方案：智能合约安全分析器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0a0e17;color:#c9d1d9;line-height:1.8}
+.container{max-width:980px;margin:0 auto;padding:20px}
+h1{text-align:center;font-size:2em;background:linear-gradient(135deg,#f85149,#f59e0b,#3fb950);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:30px 0 10px}
+.subtitle{text-align:center;color:#8b949e;margin-bottom:40px;font-size:.95em}
+.section{margin-bottom:20px}
+.sh{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px 20px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.sh:hover{border-color:#f85149}
+.sh h2{font-size:1.12em;color:#e6edf3}
+.arrow{color:#f85149;font-size:1.2em;transition:transform .3s}
+.section.open .arrow{transform:rotate(90deg)}
+.sc{max-height:0;overflow:hidden;transition:max-height .5s ease}
+.section.open .sc{max-height:none}
+.sp{padding:20px;background:#0d1117;border:1px solid #30363d;border-top:none;border-radius:0 0 10px 10px}
+.code{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin:12px 0;overflow-x:auto;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.85em;line-height:1.7;color:#e6edf3;white-space:pre}
+.cm{color:#8b949e;font-style:italic}
+.kw{color:#ff7b72}
+.str{color:#a5d6ff}
+.fn{color:#d2a8ff}
+.hl{color:#f85149;font-weight:bold}
+.note{background:#1e2a2e;border-left:4px solid #58a6ff;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.warn{background:#2a1e1e;border-left:4px solid #f85149;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.good{background:#1e2a1e;border-left:4px solid #3fb950;padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:.92em}
+.diagram{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:20px;margin:16px 0;text-align:center;font-family:monospace;font-size:.83em;line-height:1.6;color:#8b949e;white-space:pre;overflow-x:auto}
+p{margin:10px 0}
+ul,ol{margin:10px 0 10px 20px}
+li{margin:6px 0}
+strong{color:#e6edf3}
+table{width:100%;border-collapse:collapse;margin:14px 0}
+th,td{border:1px solid #30363d;padding:10px 14px;text-align:left;font-size:.88em}
+th{background:#161b22;color:#f85149}
+td{background:#0d1117}
+h3{color:#e6edf3;margin:18px 0 8px;font-size:1.05em}
+h4{color:#c9d1d9;margin:14px 0 6px;font-size:.98em}
+.phase-tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.78em;font-weight:bold;margin:2px}
+.p1{background:#1a2744;color:#58a6ff;border:1px solid #1f3a6e}
+.p2{background:#2a1a44;color:#d2a8ff;border:1px solid #3a1f6e}
+.p3{background:#1a3a2a;color:#3fb950;border:1px solid #1f6e3a}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>智能合约安全分析器 — 项目方案</h1>
+<p class="subtitle">Smart Contract Security Analyzer (SCSA) — 技术方案 + 实现计划</p>
+
+<!-- Section 1: 项目定义 -->
+<div class="section open" id="s1">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>1. 项目定义</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>一句话描述</h3>
+<p>一个基于 <strong>静态分析工具 + LLM</strong> 的智能合约安全分析 Agent，支持本地项目和链上合约，输出包含漏洞检测、代码逻辑分析、Gas 优化建议的结构化报告。</p>
+
+<h3>使用场景</h3>
+<table>
+<tr><th>场景</th><th>输入</th><th>用户是谁</th></tr>
+<tr><td><strong>本地项目分析</strong></td><td>Hardhat / Foundry 项目路径</td><td>正在开发合约的开发者</td></tr>
+<tr><td><strong>链上合约分析</strong></td><td>合约地址（主网 / Sepolia 测试网）</td><td>想了解某合约安全性的研究者/投资者</td></tr>
+</table>
+
+<h3>分析目标（两大方向）</h3>
+<table>
+<tr><th>方向</th><th>具体内容</th><th>工具层</th><th>LLM 层</th></tr>
+<tr><td><strong>安全漏洞检测</strong></td><td>重入、访问控制、整数溢出、预言机操纵等</td><td>Slither + Mythril</td><td>二次分析 + 业务逻辑审查</td></tr>
+<tr><td><strong>代码优化</strong></td><td>Gas 优化模式、代码质量、最佳实践</td><td>Solhint + forge gas-report</td><td>优化建议 + 改进评估</td></tr>
+</table>
+
+<h3>分析粒度</h3>
+<div class="code"><span class="hl">项目级分析</span>：扫描整个项目 → 逐文件深度分析 → 项目级汇总报告
+<span class="hl">单文件分析</span>：指定某个 .sol 文件 → 同样的完整深度分析
+
+<span class="cm"># 项目级 = 对每个文件做和单文件一样的完整分析，最后多一个汇总</span>
+<span class="cm"># 不是"项目级粗扫 + 单文件精扫"，而是"都精扫"</span></div>
+
+<h3>目标网络</h3>
+<p>Phase 1 只支持以太坊生态：</p>
+<ul>
+<li><strong>Ethereum Mainnet</strong> — 通过 Etherscan API 获取已验证合约源码</li>
+<li><strong>Sepolia Testnet</strong> — 通过 Sepolia Etherscan API 获取</li>
+</ul>
+
+</div></div></div>
+
+<!-- Section 2: 架构设计 -->
+<div class="section" id="s2">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>2. 整体架构</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>系统架构图</h3>
+
+<div class="diagram">
+┌─────────────────────────────────────────────────────────────────┐
+│                         用户输入                                  │
+│  ┌─────────────────────┐  ┌──────────────────────────────┐     │
+│  │ 模式 A: 本地项目路径  │  │ 模式 B: 链上合约地址           │     │
+│  │ ./my-project/       │  │ 0x1234...（mainnet/sepolia）  │     │
+│  └──────────┬──────────┘  └──────────────┬───────────────┘     │
+└─────────────┼────────────────────────────┼─────────────────────┘
+              │                            │
+              ▼                            ▼
+┌─────────────────────┐    ┌─────────────────────────────┐
+│ <span style="color:#58a6ff">本地文件加载器</span>       │    │ <span style="color:#58a6ff">链上代码获取器</span>              │
+│ 扫描 .sol 文件       │    │ Etherscan API               │
+│ 解析项目结构          │    │ → 获取 verified 源码          │
+│ 识别依赖关系          │    │ → 下载到临时目录              │
+└──────────┬──────────┘    └──────────────┬──────────────┘
+           │                              │
+           └──────────────┬───────────────┘
+                          ▼
+              ┌───────────────────────┐
+              │ <span style="color:#f59e0b">合约预处理</span>             │
+              │ 文件清单 + 依赖图       │
+              │ 分析顺序规划            │
+              └───────────┬───────────┘
+                          │
+        ┌─────────────────┼─────────────────┐
+        ▼                 ▼                 ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│ <span style="color:#f85149">Slither</span>       │  │ <span style="color:#f85149">Mythril</span>      │  │ <span style="color:#f85149">Solhint</span>      │
+│ 静态分析      │  │ 符号执行      │  │ Linter       │
+│ 70+ 检测器    │  │ 深层逻辑漏洞  │  │ 代码规范      │
+└──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+       │                 │                 │
+       └─────────────────┼─────────────────┘
+                         ▼
+              ┌───────────────────────┐
+              │ <span style="color:#d2a8ff">LLM 分析引擎</span>           │
+              │                        │
+              │ 1. 工具结果整合与解读    │
+              │ 2. 业务逻辑二次分析     │
+              │ 3. Gas 优化建议         │
+              │ 4. 修复代码生成         │
+              │ 5. RAG 知识增强（P2）   │
+              └───────────┬───────────┘
+                          ▼
+              ┌───────────────────────┐
+              │ <span style="color:#3fb950">报告生成器</span>              │
+              │ Markdown / HTML 报告   │
+              └───────────────────────┘
+</div>
+
+<h3>LangGraph 状态图设计</h3>
+
+<div class="diagram">
+                    ┌──────────┐
+                    │  START   │
+                    └────┬─────┘
+                         ▼
+                ┌────────────────┐
+                │  input_router  │  ← 判断输入类型
+                └───┬────────┬──┘
+       本地项目 ─────┘        └───── 链上地址
+                ▼                      ▼
+      ┌──────────────┐      ┌──────────────────┐
+      │ load_local   │      │ fetch_onchain    │
+      │ 加载本地文件   │      │ Etherscan 获取源码 │
+      └──────┬───────┘      └────────┬─────────┘
+             │                       │
+             └───────────┬───────────┘
+                         ▼
+               ┌──────────────────┐
+               │  prepare_files   │  ← 解析依赖、规划分析顺序
+               └────────┬─────────┘
+                        ▼
+               ┌──────────────────┐
+               │  tool_scan       │  ← Slither + Mythril + Solhint
+               │  (可 checkpoint)  │     三个工具并行执行
+               └────────┬─────────┘
+                        ▼
+               ┌──────────────────┐
+               │  llm_analyze     │  ← 逐文件 LLM 深度分析
+               │  (可 checkpoint)  │     这里是最耗时的步骤
+               │  循环处理每个文件  │     每分析完一个文件存 checkpoint
+               └────────┬─────────┘
+                        ▼
+               ┌──────────────────┐
+               │  gas_analyze     │  ← Gas 优化分析
+               └────────┬─────────┘
+                        ▼
+               ┌──────────────────┐
+               │  generate_report │  ← 生成最终报告
+               └────────┬─────────┘
+                        ▼
+                  ┌──────────┐
+                  │   END    │
+                  └──────────┘
+</div>
+
+<h3>State 数据结构</h3>
+
+<div class="code"><span class="kw">from</span> typing <span class="kw">import</span> TypedDict, Literal
+<span class="kw">from</span> langgraph.graph <span class="kw">import</span> StateGraph
+
+<span class="kw">class</span> <span class="fn">AnalysisState</span>(TypedDict):
+    <span class="cm"># 输入</span>
+    input_type: Literal[<span class="str">"local"</span>, <span class="str">"onchain"</span>]
+    input_path: str                   <span class="cm"># 本地路径 或 合约地址</span>
+    network: Literal[<span class="str">"mainnet"</span>, <span class="str">"sepolia"</span>]
+    target_files: list[str] | None    <span class="cm"># None = 全项目, 指定 = 单文件</span>
+
+    <span class="cm"># 中间状态</span>
+    sol_files: list[dict]             <span class="cm"># [{path, content, dependencies}]</span>
+    analysis_order: list[str]         <span class="cm"># 按依赖排序的分析顺序</span>
+    current_file_index: int           <span class="cm"># 当前分析到第几个文件（checkpoint 用）</span>
+
+    <span class="cm"># 工具扫描结果</span>
+    slither_results: dict             <span class="cm"># Slither 原始输出</span>
+    mythril_results: dict             <span class="cm"># Mythril 原始输出</span>
+    solhint_results: dict             <span class="cm"># Solhint 原始输出</span>
+
+    <span class="cm"># LLM 分析结果</span>
+    file_analyses: list[dict]         <span class="cm"># 逐文件的 LLM 分析结果</span>
+    gas_analysis: dict                <span class="cm"># Gas 优化分析</span>
+
+    <span class="cm"># 输出</span>
+    report: str                       <span class="cm"># 最终报告（Markdown）</span>
+    summary: dict                     <span class="cm"># 结构化摘要（评级、统计）</span>
+
+    <span class="cm"># Trace</span>
+    trace: list[dict]                 <span class="cm"># 每步的耗时、token 用量、工具调用记录</span></div>
+
+</div></div></div>
+
+<!-- Section 3: 工具层 -->
+<div class="section" id="s3">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>3. 工具层（MCP Tools）</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>MCP Tool 清单</h3>
+
+<table>
+<tr><th>Tool 名称</th><th>功能</th><th>输入</th><th>输出</th><th>阶段</th></tr>
+<tr>
+<td><strong>etherscan_get_source</strong></td>
+<td>获取链上已验证合约源码</td>
+<td>address, network</td>
+<td>源码文件列表 + ABI</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>slither_scan</strong></td>
+<td>Slither 静态分析扫描</td>
+<td>项目路径</td>
+<td>漏洞列表（JSON）</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>mythril_scan</strong></td>
+<td>Mythril 符号执行扫描</td>
+<td>.sol 文件路径</td>
+<td>漏洞列表（JSON）</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>solhint_scan</strong></td>
+<td>Solhint 代码规范检查</td>
+<td>项目路径</td>
+<td>规范问题列表</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>forge_gas_report</strong></td>
+<td>Foundry Gas 报告</td>
+<td>项目路径（需有测试）</td>
+<td>函数级 Gas 消耗</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>local_file_reader</strong></td>
+<td>读取本地 .sol 文件</td>
+<td>文件路径</td>
+<td>文件内容</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>project_scanner</strong></td>
+<td>扫描项目结构</td>
+<td>项目根目录</td>
+<td>文件树 + import 依赖图</td>
+<td><span class="phase-tag p1">P1</span></td>
+</tr>
+<tr>
+<td><strong>knowledge_search</strong></td>
+<td>RAG 知识库检索</td>
+<td>查询文本</td>
+<td>相关漏洞案例/最佳实践</td>
+<td><span class="phase-tag p2">P2</span></td>
+</tr>
+</table>
+
+<h3>每个工具的执行细节</h3>
+
+<h4>etherscan_get_source</h4>
+<div class="code"><span class="cm"># Etherscan API 调用</span>
+<span class="kw">import</span> httpx
+
+<span class="kw">async def</span> <span class="fn">etherscan_get_source</span>(address: str, network: str) -> dict:
+    base_urls = {
+        <span class="str">"mainnet"</span>: <span class="str">"https://api.etherscan.io/api"</span>,
+        <span class="str">"sepolia"</span>: <span class="str">"https://api-sepolia.etherscan.io/api"</span>,
+    }
+    params = {
+        <span class="str">"module"</span>: <span class="str">"contract"</span>,
+        <span class="str">"action"</span>: <span class="str">"getsourcecode"</span>,
+        <span class="str">"address"</span>: address,
+        <span class="str">"apikey"</span>: ETHERSCAN_API_KEY,
+    }
+    resp = <span class="kw">await</span> httpx.AsyncClient().get(base_urls[network], params=params)
+    data = resp.json()[<span class="str">"result"</span>][0]
+
+    <span class="kw">if</span> data[<span class="str">"SourceCode"</span>] == <span class="str">""</span>:
+        <span class="kw">return</span> {<span class="str">"error"</span>: <span class="str">"合约未验证，无法获取源码"</span>, <span class="str">"verified"</span>: <span class="kw">False</span>}
+
+    <span class="kw">return</span> {
+        <span class="str">"verified"</span>: <span class="kw">True</span>,
+        <span class="str">"contract_name"</span>: data[<span class="str">"ContractName"</span>],
+        <span class="str">"compiler_version"</span>: data[<span class="str">"CompilerVersion"</span>],
+        <span class="str">"optimization"</span>: data[<span class="str">"OptimizationUsed"</span>],
+        <span class="str">"source_code"</span>: data[<span class="str">"SourceCode"</span>],       <span class="cm"># 可能是多文件 JSON</span>
+        <span class="str">"abi"</span>: data[<span class="str">"ABI"</span>],
+        <span class="str">"proxy"</span>: data[<span class="str">"Proxy"</span>],                  <span class="cm"># "0" 或 "1"</span>
+        <span class="str">"implementation"</span>: data[<span class="str">"Implementation"</span>], <span class="cm"># Proxy 的实现地址</span>
+    }</div>
+
+<h4>slither_scan</h4>
+<div class="code"><span class="cm"># Slither 封装 — 核心工具</span>
+<span class="kw">import</span> subprocess, json
+
+<span class="kw">async def</span> <span class="fn">slither_scan</span>(project_path: str) -> dict:
+    <span class="cm"># Slither 支持直接扫描 Hardhat/Foundry 项目</span>
+    result = subprocess.run(
+        [<span class="str">"slither"</span>, project_path, <span class="str">"--json"</span>, <span class="str">"-"</span>],
+        capture_output=<span class="kw">True</span>, text=<span class="kw">True</span>, timeout=<span class="str">120</span>
+    )
+    findings = json.loads(result.stdout)
+
+    <span class="cm"># 标准化输出格式</span>
+    <span class="kw">return</span> {
+        <span class="str">"tool"</span>: <span class="str">"slither"</span>,
+        <span class="str">"findings"</span>: [
+            {
+                <span class="str">"id"</span>: f[<span class="str">"check"</span>],               <span class="cm"># 检测器 ID，如 "reentrancy-eth"</span>
+                <span class="str">"severity"</span>: f[<span class="str">"impact"</span>],          <span class="cm"># High / Medium / Low / Info</span>
+                <span class="str">"confidence"</span>: f[<span class="str">"confidence"</span>],    <span class="cm"># High / Medium / Low</span>
+                <span class="str">"description"</span>: f[<span class="str">"description"</span>],
+                <span class="str">"locations"</span>: [                    <span class="cm"># 代码位置</span>
+                    {<span class="str">"file"</span>: e[<span class="str">"source_mapping"</span>][<span class="str">"filename_relative"</span>],
+                     <span class="str">"lines"</span>: e[<span class="str">"source_mapping"</span>][<span class="str">"lines"</span>]}
+                    <span class="kw">for</span> e <span class="kw">in</span> f[<span class="str">"elements"</span>]
+                ],
+            }
+            <span class="kw">for</span> f <span class="kw">in</span> findings.get(<span class="str">"results"</span>, {}).get(<span class="str">"detectors"</span>, [])
+        ],
+        <span class="str">"summary"</span>: {
+            <span class="str">"high"</span>: len([f <span class="kw">for</span> f <span class="kw">in</span> findings <span class="kw">if</span> f[<span class="str">"impact"</span>] == <span class="str">"High"</span>]),
+            <span class="str">"medium"</span>: len([f <span class="kw">for</span> f <span class="kw">in</span> findings <span class="kw">if</span> f[<span class="str">"impact"</span>] == <span class="str">"Medium"</span>]),
+            <span class="str">"low"</span>: len([f <span class="kw">for</span> f <span class="kw">in</span> findings <span class="kw">if</span> f[<span class="str">"impact"</span>] == <span class="str">"Low"</span>]),
+        }
+    }</div>
+
+<h4>mythril_scan</h4>
+<div class="code"><span class="cm"># Mythril 封装 — 符号执行深度扫描</span>
+
+<span class="kw">async def</span> <span class="fn">mythril_scan</span>(sol_file: str) -> dict:
+    <span class="cm"># Mythril 按单文件分析，比 Slither 慢但更深</span>
+    result = subprocess.run(
+        [<span class="str">"myth"</span>, <span class="str">"analyze"</span>, sol_file,
+         <span class="str">"--solv"</span>, <span class="str">"0.8.20"</span>,          <span class="cm"># 指定 Solidity 版本</span>
+         <span class="str">"--execution-timeout"</span>, <span class="str">"90"</span>, <span class="cm"># 超时 90 秒</span>
+         <span class="str">"-o"</span>, <span class="str">"json"</span>],
+        capture_output=<span class="kw">True</span>, text=<span class="kw">True</span>, timeout=<span class="str">120</span>
+    )
+    <span class="cm"># Mythril 输出中包含 SWC 编号（标准化漏洞分类）</span>
+    <span class="cm"># 例如 SWC-107 = Reentrancy, SWC-101 = Integer Overflow</span>
+    <span class="kw">return</span> {<span class="str">"tool"</span>: <span class="str">"mythril"</span>, <span class="str">"findings"</span>: json.loads(result.stdout)}</div>
+
+</div></div></div>
+
+<!-- Section 4: LLM 分析流程 -->
+<div class="section" id="s4">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>4. LLM 分析流程</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>LLM 的五个角色</h3>
+
+<div class="diagram">
+角色 1: <span style="color:#58a6ff">工具结果整合</span>
+  Slither + Mythril + Solhint 各自输出 → 去重 + 统一严重程度 + 中文解读
+
+角色 2: <span style="color:#d2a8ff">业务逻辑二次分析</span>
+  读代码，发现工具检测不到的语义级问题
+  如：清算逻辑边界条件、权限设计缺陷、中心化风险
+
+角色 3: <span style="color:#f85149">修复建议生成</span>
+  针对每个漏洞生成具体的修复代码方案
+
+角色 4: <span style="color:#f59e0b">Gas 优化分析</span>
+  识别高 Gas 模式，建议优化方案，预估节省量
+
+角色 5: <span style="color:#3fb950">报告生成</span>
+  把所有结果组织成结构化、可读的中文报告
+</div>
+
+<h3>核心 Prompt 设计</h3>
+
+<h4>Prompt A: 工具结果整合 + 二次分析</h4>
+<div class="code"><span class="cm"># 每个文件调用一次</span>
+ANALYZE_PROMPT = <span class="str">"""
+你是一个资深的 Solidity 智能合约安全审计专家。
+
+## 任务
+对以下合约文件进行安全分析，结合静态分析工具的检测结果和你的代码审查。
+
+## 合约代码
+```solidity
+{contract_code}
+```
+
+## 工具检测结果
+### Slither 发现
+{slither_findings}
+
+### Mythril 发现
+{mythril_findings}
+
+### Solhint 发现
+{solhint_findings}
+
+## 要求
+请输出 JSON 格式的分析报告，包含以下部分：
+
+1. **tool_findings_review**: 对每个工具发现的确认/修正
+   - 确认是否为真实漏洞（排除误报）
+   - 统一严重程度评级（Critical / High / Medium / Low / Info）
+   - 用中文解释漏洞含义
+
+2. **llm_findings**: 你的二次分析发现（工具未检测到的）
+   - 业务逻辑问题
+   - 访问控制设计问题
+   - 中心化风险
+   - 跨函数/跨合约的组合风险
+
+3. **function_analysis**: 逐函数分析
+   - 每个 public/external 函数的作用
+   - 安全注意事项
+
+4. **fix_suggestions**: 每个漏洞的修复建议
+   - 具体修改方案
+   - 修复后的代码片段
+
+注意：如果工具报告了误报（false positive），请明确标注并解释原因。
+"""</span></div>
+
+<h4>Prompt B: Gas 优化分析</h4>
+<div class="code">GAS_PROMPT = <span class="str">"""
+你是一个 Solidity Gas 优化专家。
+
+## 合约代码
+```solidity
+{contract_code}
+```
+
+## Gas 报告（如有）
+{gas_report}
+
+## 要求
+分析合约中的 Gas 优化机会，输出 JSON 格式：
+
+1. **gas_issues**: 每个优化点
+   - location: 代码位置（函数名 + 行号）
+   - current_pattern: 当前代码模式
+   - optimized_pattern: 优化后的代码
+   - estimated_saving: 预估节省的 Gas
+   - priority: High / Medium / Low
+   - explanation: 为什么这样改能省 Gas
+
+2. **常见 Gas 优化模式检查清单**：
+   - [ ] storage 变量缓存到 memory
+   - [ ] 使用 calldata 替代 memory（外部函数参数）
+   - [ ] 使用 unchecked 块（已确认安全的运算）
+   - [ ] 使用 custom error 替代 require string
+   - [ ] 使用 constant / immutable
+   - [ ] 紧凑的结构体 packing
+   - [ ] 避免冗余的 SLOAD
+   - [ ] 合理使用 mapping vs array
+"""</span></div>
+
+<h3>LLM 分析的 Checkpoint 策略</h3>
+
+<div class="code"><span class="cm"># 大型项目可能有 20+ 合约文件</span>
+<span class="cm"># 每分析完一个文件就保存 checkpoint</span>
+
+<span class="kw">async def</span> <span class="fn">llm_analyze_node</span>(state: AnalysisState) -> AnalysisState:
+    <span class="kw">for</span> i <span class="kw">in</span> range(state[<span class="str">"current_file_index"</span>], len(state[<span class="str">"analysis_order"</span>])):
+        file_path = state[<span class="str">"analysis_order"</span>][i]
+        sol_file = next(f <span class="kw">for</span> f <span class="kw">in</span> state[<span class="str">"sol_files"</span>] <span class="kw">if</span> f[<span class="str">"path"</span>] == file_path)
+
+        <span class="cm"># 获取该文件对应的工具结果</span>
+        file_slither = filter_by_file(state[<span class="str">"slither_results"</span>], file_path)
+        file_mythril = filter_by_file(state[<span class="str">"mythril_results"</span>], file_path)
+        file_solhint = filter_by_file(state[<span class="str">"solhint_results"</span>], file_path)
+
+        <span class="cm"># LLM 分析</span>
+        analysis = <span class="kw">await</span> llm.analyze(
+            ANALYZE_PROMPT.format(
+                contract_code=sol_file[<span class="str">"content"</span>],
+                slither_findings=file_slither,
+                mythril_findings=file_mythril,
+                solhint_findings=file_solhint,
+            )
+        )
+
+        state[<span class="str">"file_analyses"</span>].append(analysis)
+        state[<span class="str">"current_file_index"</span>] = i + 1  <span class="cm"># ← checkpoint 位置</span>
+
+    <span class="kw">return</span> state</div>
+
+</div></div></div>
+
+<!-- Section 5: 报告输出格式 -->
+<div class="section" id="s5">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>5. 报告输出格式</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>报告模板（Markdown）</h3>
+
+<div class="code"><span class="cm"># 智能合约安全分析报告</span>
+
+<span class="hl">项目</span>：MyDeFiProtocol
+<span class="hl">分析时间</span>：2026-03-23 14:30 UTC
+<span class="hl">合约数量</span>：8 个 .sol 文件
+<span class="hl">Solidity 版本</span>：0.8.20
+<span class="hl">分析工具</span>：Slither v0.10 + Mythril v0.24 + Solhint v4.5 + LLM (Claude)
+
+---
+
+## 综合评估
+
+| 严重程度 | 数量 | 来源 |
+|---------|------|------|
+| <span style="color:#f85149">Critical</span> | 1 | Slither + LLM 确认 |
+| <span style="color:#f59e0b">High</span>     | 2 | Mythril(1) + LLM 发现(1) |
+| <span style="color:#58a6ff">Medium</span>   | 5 | Slither(3) + LLM(2) |
+| Low      | 8 | Solhint(5) + Slither(3) |
+| Info     | 12 | Solhint |
+
+<span style="color:#f85149">综合评级：C+（存在高危漏洞，建议修复后再部署）</span>
+
+---
+
+## 一、安全漏洞
+
+### 漏洞 #1 [Critical] 重入攻击风险
+<span class="hl">文件</span>：src/Vault.sol:45-52
+<span class="hl">函数</span>：withdraw()
+<span class="hl">检测来源</span>：Slither ✅ + Mythril ✅ + LLM ✅（三方确认，可信度高）
+<span class="hl">SWC 编号</span>：SWC-107
+
+<span class="cm">问题描述：</span>
+withdraw() 函数在外部调用 msg.sender.call{value: amount}("") 之后
+才更新状态变量 balances[msg.sender]，攻击者可在回调中重复调用 withdraw。
+
+<span class="cm">影响代码：</span>
+```solidity
+function withdraw(uint amount) external {
+    require(balances[msg.sender] >= amount);
+    (bool ok, ) = msg.sender.call{value: amount}("");  // ← 先转账
+    require(ok);
+    balances[msg.sender] -= amount;                     // ← 后更新（危险）
+}
+```
+
+<span class="cm">修复建议：</span>
+```solidity
+function withdraw(uint amount) external nonReentrant {  // 方案 A: ReentrancyGuard
+    require(balances[msg.sender] >= amount);
+    balances[msg.sender] -= amount;                      // 先更新
+    (bool ok, ) = msg.sender.call{value: amount}("");    // 后转账
+    require(ok);
+}
+```
+
+<span class="cm">历史案例（Phase 2 RAG 增强）：</span>
+此模式与 2016 年 The DAO 攻击一致（损失 $60M），
+以及 2022 年 Fei Protocol 事件（损失 $80M）。
+
+---
+
+## 二、Gas 优化建议
+
+### 优化 #1 [High] Storage 变量缓存
+<span class="hl">文件</span>：src/Pool.sol:120-135
+<span class="hl">函数</span>：calculateRewards()
+<span class="hl">预估节省</span>：~2,100 gas/次调用
+
+```solidity
+// 优化前 — 循环中重复读 storage
+for (uint i = 0; i < users.length; i++) {
+    rewards[i] = balances[users[i]] * rewardRate / totalSupply;
+    //                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    //                                 每次循环都 SLOAD，2100 gas/次
+}
+
+// 优化后 — 缓存到 memory
+uint _rewardRate = rewardRate;
+uint _totalSupply = totalSupply;
+for (uint i = 0; i < users.length; i++) {
+    rewards[i] = balances[users[i]] * _rewardRate / _totalSupply;
+}
+```
+
+---
+
+## 三、代码逻辑分析
+
+### src/Vault.sol — 资金保管合约
+| 函数 | 可见性 | 作用 | 安全评注 |
+|------|--------|------|----------|
+| deposit() | external | 用户存入 ETH | ✅ 无问题 |
+| withdraw() | external | 用户提取 ETH | ❌ 重入漏洞（见 #1）|
+| setFee() | onlyOwner | 修改手续费率 | ⚠️ 无上限检查 |
+
+---
+
+## 四、免责声明
+
+⚠️ 本报告由 AI Agent 自动生成，基于静态分析工具 + LLM 代码审查。
+本报告不构成专业安全审计，不能替代人工审计。
+如涉及大额资金操作，请委托专业审计公司进行完整审计。</div>
+
+</div></div></div>
+
+<!-- Section 6: Eval 评估集 -->
+<div class="section" id="s6">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>6. Eval 评估集设计</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>评估集来源</h3>
+<p>使用已知存在漏洞的合约来验证检出率：</p>
+
+<table>
+<tr><th>来源</th><th>内容</th><th>用例数</th></tr>
+<tr><td><strong>SWC Registry 示例</strong></td><td>每种漏洞类型的标准示例代码</td><td>10-15</td></tr>
+<tr><td><strong>Damn Vulnerable DeFi</strong></td><td>知名的 DeFi 安全练习题，每关一个漏洞</td><td>5-8</td></tr>
+<tr><td><strong>Ethernaut 题目</strong></td><td>OpenZeppelin 的合约安全闯关游戏</td><td>5-8</td></tr>
+<tr><td><strong>干净合约（负例）</strong></td><td>OpenZeppelin 标准合约（不应报 High/Critical）</td><td>3-5</td></tr>
+</table>
+
+<h3>评估用例结构</h3>
+<div class="code"><span class="cm"># eval/dataset.jsonl — 每行一条</span>
+{
+  <span class="str">"id"</span>: <span class="str">"eval_001"</span>,
+  <span class="str">"category"</span>: <span class="str">"reentrancy"</span>,
+  <span class="str">"source"</span>: <span class="str">"SWC-107-example"</span>,
+  <span class="str">"contract_path"</span>: <span class="str">"eval/contracts/reentrancy_vulnerable.sol"</span>,
+  <span class="str">"known_vulnerabilities"</span>: [
+    {<span class="str">"type"</span>: <span class="str">"reentrancy"</span>, <span class="str">"severity"</span>: <span class="str">"Critical"</span>, <span class="str">"location"</span>: <span class="str">"withdraw()"</span>}
+  ],
+  <span class="str">"rubric"</span>: {
+    <span class="str">"must_detect"</span>: [<span class="str">"reentrancy"</span>],
+    <span class="str">"severity_must_be"</span>: <span class="str">"Critical or High"</span>,
+    <span class="str">"must_suggest_fix"</span>: <span class="kw">true</span>,
+    <span class="str">"fix_must_mention"</span>: [<span class="str">"ReentrancyGuard"</span>, <span class="str">"checks-effects-interactions"</span>],
+    <span class="str">"max_false_positives"</span>: 2
+  }
+}
+
+<span class="cm"># 负例：不应该报高危漏洞的干净合约</span>
+{
+  <span class="str">"id"</span>: <span class="str">"eval_025"</span>,
+  <span class="str">"category"</span>: <span class="str">"clean_contract"</span>,
+  <span class="str">"source"</span>: <span class="str">"openzeppelin-erc20"</span>,
+  <span class="str">"contract_path"</span>: <span class="str">"eval/contracts/oz_erc20.sol"</span>,
+  <span class="str">"known_vulnerabilities"</span>: [],
+  <span class="str">"rubric"</span>: {
+    <span class="str">"must_not_report_severity"</span>: [<span class="str">"Critical"</span>, <span class="str">"High"</span>],
+    <span class="str">"max_false_positives"</span>: 0
+  }
+}</div>
+
+<h3>评估指标</h3>
+<table>
+<tr><th>指标</th><th>公式</th><th>目标</th></tr>
+<tr><td><strong>检出率（Recall）</strong></td><td>正确检出的漏洞 / 已知漏洞总数</td><td>≥ 80%</td></tr>
+<tr><td><strong>精确率（Precision）</strong></td><td>真实漏洞 / 报告的漏洞总数</td><td>≥ 70%</td></tr>
+<tr><td><strong>误报率（FP Rate）</strong></td><td>误报数 / 报告总数</td><td>≤ 30%</td></tr>
+<tr><td><strong>修复建议质量</strong></td><td>LLM Judge 评分 1-5</td><td>≥ 3.5</td></tr>
+<tr><td><strong>Gas 建议覆盖率</strong></td><td>识别的优化点 / 已知优化点</td><td>≥ 60%</td></tr>
+</table>
+
+</div></div></div>
+
+<!-- Section 7: 分阶段交付 -->
+<div class="section" id="s7">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>7. 分阶段交付计划</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>Phase 1：MVP（7 天）</h3>
+
+<table>
+<tr><th>天</th><th>任务</th><th>交付物</th></tr>
+<tr><td><strong>Day 1</strong></td><td>项目脚手架 + 环境搭建<br>安装 Slither/Mythril/Solhint/Foundry<br>Etherscan API Key 申请<br>LangGraph 基础状态图</td><td>能跑通 hello-world 级别的图</td></tr>
+<tr><td><strong>Day 2</strong></td><td>MCP 工具开发<br>etherscan_get_source<br>slither_scan + mythril_scan + solhint_scan<br>local_file_reader + project_scanner</td><td>所有工具可独立调用并返回标准化 JSON</td></tr>
+<tr><td><strong>Day 3</strong></td><td>LangGraph 完整流程<br>input_router → load/fetch → prepare → tool_scan → llm_analyze → report</td><td>本地项目 + 链上地址两条路径跑通</td></tr>
+<tr><td><strong>Day 4</strong></td><td>LLM Prompt 工程<br>安全分析 Prompt + Gas 优化 Prompt<br>调试输出格式和质量</td><td>分析结果质量达到可用水平</td></tr>
+<tr><td><strong>Day 5</strong></td><td>报告生成器<br>Markdown 格式报告模板<br>结构化数据 → 可读报告</td><td>完整的报告输出</td></tr>
+<tr><td><strong>Day 6</strong></td><td>Tracing + Checkpoint<br>每步记录 trace（耗时/token/工具调用）<br>LangGraph Checkpoint 实现</td><td>可观测 + 可恢复</td></tr>
+<tr><td><strong>Day 7</strong></td><td>Eval 评估集<br>20-25 条测试用例（SWC + DamnVulnerableDeFi）<br>eval_runner 脚本<br>首次 eval 报告</td><td>eval_dataset.jsonl + 首份回归报告</td></tr>
+</table>
+
+<h3>Phase 2：增强（3-5 天）</h3>
+
+<table>
+<tr><th>任务</th><th>内容</th></tr>
+<tr><td><strong>RAG 知识库</strong></td><td>导入 SWC Registry + 历史攻击案例 → LightRAG<br>分析时查询知识库，报告中引用真实案例</td></tr>
+<tr><td><strong>Gas 优化闭环</strong></td><td>诊断 → 建议 → 人工修改 → 重新分析验证</td></tr>
+<tr><td><strong>Proxy 合约处理</strong></td><td>自动检测 Proxy → 获取 Implementation 地址 → 分析实际逻辑合约</td></tr>
+<tr><td><strong>Eval 扩展</strong></td><td>扩展到 40-50 条，增加 Ethernaut + 真实项目用例</td></tr>
+</table>
+
+<h3>验收标准对照</h3>
+
+<table>
+<tr><th>学习计划验收标准</th><th>本项目实现</th><th>阶段</th></tr>
+<tr><td>✅ 可恢复</td><td>LangGraph Checkpoint，逐文件 checkpoint，中断可续</td><td><span class="phase-tag p1">P1</span></td></tr>
+<tr><td>✅ 可观测</td><td>每步 trace（工具耗时、LLM token、检测结果数）</td><td><span class="phase-tag p1">P1</span></td></tr>
+<tr><td>✅ MCP 工具层</td><td>7 个 MCP Tool（Etherscan/Slither/Mythril/Solhint/Gas/File/Scanner）</td><td><span class="phase-tag p1">P1</span></td></tr>
+<tr><td>✅ 可评估迭代</td><td>20-50 条 eval set + 回归脚本 + 检出率/精确率指标</td><td><span class="phase-tag p1">P1</span></td></tr>
+<tr><td>✅ 可演示</td><td>输入路径或地址 → 输出安全分析报告</td><td><span class="phase-tag p1">P1</span></td></tr>
+<tr><td>✅ 可写简历</td><td>见下方简历素材</td><td><span class="phase-tag p1">P1</span></td></tr>
+</table>
+
+</div></div></div>
+
+<!-- Section 8: 项目结构 -->
+<div class="section" id="s8">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>8. 项目结构 + 技术栈</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<h3>目录结构</h3>
+<div class="code">smart-contract-analyzer/
+├── README.md
+├── pyproject.toml
+├── .env.example                <span class="cm"># ETHERSCAN_API_KEY, OPENAI_API_KEY 等</span>
+│
+├── src/
+│   ├── graph/
+│   │   ├── state.py            <span class="cm"># AnalysisState 定义</span>
+│   │   ├── nodes.py            <span class="cm"># LangGraph 节点函数</span>
+│   │   └── graph.py            <span class="cm"># StateGraph 构建 + Checkpoint 配置</span>
+│   │
+│   ├── tools/
+│   │   ├── etherscan.py        <span class="cm"># etherscan_get_source</span>
+│   │   ├── slither.py          <span class="cm"># slither_scan</span>
+│   │   ├── mythril.py          <span class="cm"># mythril_scan</span>
+│   │   ├── solhint.py          <span class="cm"># solhint_scan</span>
+│   │   ├── gas.py              <span class="cm"># forge_gas_report</span>
+│   │   ├── file_loader.py      <span class="cm"># local_file_reader + project_scanner</span>
+│   │   └── knowledge.py        <span class="cm"># knowledge_search (P2)</span>
+│   │
+│   ├── prompts/
+│   │   ├── security_analysis.py <span class="cm"># 安全分析 Prompt</span>
+│   │   ├── gas_optimization.py  <span class="cm"># Gas 优化 Prompt</span>
+│   │   └── report_generation.py <span class="cm"># 报告生成 Prompt</span>
+│   │
+│   ├── report/
+│   │   ├── generator.py        <span class="cm"># Markdown 报告生成</span>
+│   │   └── templates/          <span class="cm"># 报告模板</span>
+│   │
+│   └── tracing/
+│       └── tracer.py           <span class="cm"># Trace 记录（耗时/token/结果）</span>
+│
+├── eval/
+│   ├── dataset.jsonl           <span class="cm"># 评估用例</span>
+│   ├── contracts/              <span class="cm"># 评估用的漏洞合约</span>
+│   │   ├── reentrancy_vulnerable.sol
+│   │   ├── access_control_missing.sol
+│   │   ├── integer_overflow.sol
+│   │   ├── oz_erc20_clean.sol  <span class="cm"># 负例</span>
+│   │   └── ...
+│   ├── runner.py               <span class="cm"># eval 执行脚本</span>
+│   └── reports/                <span class="cm"># eval 报告输出</span>
+│
+├── knowledge/                  <span class="cm"># P2: RAG 知识库</span>
+│   ├── swc_registry/           <span class="cm"># SWC 漏洞分类数据</span>
+│   ├── attack_cases/           <span class="cm"># 历史攻击案例</span>
+│   └── best_practices/         <span class="cm"># OpenZeppelin 最佳实践</span>
+│
+└── cli.py                      <span class="cm"># 命令行入口</span></div>
+
+<h3>技术栈</h3>
+<table>
+<tr><th>层</th><th>技术</th><th>说明</th></tr>
+<tr><td><strong>编排</strong></td><td>LangGraph</td><td>状态图 + Checkpoint + 可观测</td></tr>
+<tr><td><strong>LLM</strong></td><td>Claude / GPT-4o</td><td>通过 LiteLLM 统一接口</td></tr>
+<tr><td><strong>安全扫描</strong></td><td>Slither + Mythril + Solhint</td><td>三引擎互补</td></tr>
+<tr><td><strong>Gas 分析</strong></td><td>Foundry (forge)</td><td>Gas 报告 + snapshot diff</td></tr>
+<tr><td><strong>链上数据</strong></td><td>Etherscan API</td><td>合约源码获取</td></tr>
+<tr><td><strong>知识库</strong></td><td>LightRAG (P2)</td><td>SWC + 攻击案例 + 最佳实践</td></tr>
+<tr><td><strong>Trace</strong></td><td>JSONL 本地存储</td><td>可扩展到 LangSmith</td></tr>
+<tr><td><strong>语言</strong></td><td>Python 3.11+</td><td>asyncio</td></tr>
+</table>
+
+<h3>CLI 使用方式</h3>
+<div class="code"><span class="cm"># 分析本地项目</span>
+python cli.py analyze --path ./my-defi-project
+
+<span class="cm"># 分析本地单文件</span>
+python cli.py analyze --path ./contracts/Vault.sol
+
+<span class="cm"># 分析链上合约（主网）</span>
+python cli.py analyze --address 0x1234...abcd --network mainnet
+
+<span class="cm"># 分析链上合约（测试网）</span>
+python cli.py analyze --address 0x5678...efgh --network sepolia
+
+<span class="cm"># 从 checkpoint 恢复中断的分析</span>
+python cli.py analyze --resume --thread-id abc123
+
+<span class="cm"># 跑 eval</span>
+python eval/runner.py --dataset eval/dataset.jsonl --output eval/reports/v1.md</div>
+
+</div></div></div>
+
+<!-- Section 9: 简历素材 -->
+<div class="section" id="s9">
+<div class="sh" onclick="this.parentElement.classList.toggle('open')">
+<h2>9. 简历素材</h2>
+<span class="arrow">&#9654;</span>
+</div>
+<div class="sc"><div class="sp">
+
+<div class="code"><span class="hl">智能合约安全分析 Agent</span>
+
+构建了一个基于 LangGraph + 静态分析工具（Slither/Mythril）+ LLM 的
+智能合约安全分析系统，支持本地 Solidity 项目和链上合约两种输入模式，
+自动输出包含漏洞检测、代码逻辑分析、Gas 优化建议的结构化报告。
+
+- 集成三引擎（Slither + Mythril + Solhint）静态分析 + LLM 二次审查，
+  在 25 个已知漏洞合约上实现 XX% 检出率、XX% 精确率
+- 基于 LangGraph 实现可恢复的分析流程（Checkpoint），
+  支持大型项目逐文件分析中断续跑
+- 核心工具以 MCP 协议封装，支持跨框架复用
+- 建立 XX 条 eval set + 自动化回归脚本，实现 Evaluation-Driven 迭代
+- (P2) 集成 LightRAG 知识库（SWC Registry + 历史攻击案例），
+  分析报告引用真实安全事件作为证据
+
+<span class="cm">技术栈：Python / LangGraph / Slither / Mythril / MCP / LLM / LightRAG</span></div>
+
+</div></div></div>
+
+</div>
+
+<script>
+document.querySelectorAll('.sh').forEach(el => {
+    el.addEventListener('click', () => {});
+});
+</script>
+</body>
+</html>

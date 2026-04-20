@@ -1,0 +1,442 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+  color: #E4E4E7;
+  background-color: #0C0C0E;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(78, 158, 142, 0.06), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(139, 123, 174, 0.05), transparent);
+  background-attachment: fixed;
+}
+
+/* ─── Typography ─────────────────────────────────────────── */
+
+.font-display {
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #52525B;
+}
+
+/* ─── Base Surface ────────────────────────────────────────── */
+
+.surface {
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.surface-hover:hover {
+  background: #1C1C1F;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ─── Workspace Card ─────────────────────────────────────── */
+
+.workspace-card {
+  position: relative;
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.workspace-card:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.workspace-card-contrast {
+  border-color: rgba(78, 158, 142, 0.12);
+}
+
+/* ─── Console / Code Shell ────────────────────────────────── */
+
+.console-shell {
+  background: #0C0C0E;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* ─── Field Elements ──────────────────────────────────────── */
+
+.field-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #71717A;
+}
+
+.field-input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.375rem;
+  background: rgba(255, 255, 255, 0.02);
+  color: #E4E4E7;
+  padding: 0.75rem 1rem;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+
+.field-input::placeholder {
+  color: rgba(255, 255, 255, 0.15);
+}
+
+.field-input:focus {
+  border-color: #4E9E8E;
+  background: rgba(78, 158, 142, 0.04);
+}
+
+/* ─── Mode Chips ──────────────────────────────────────────── */
+
+.mode-chip {
+  flex: 1 1 14rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.375rem;
+  background: rgba(255, 255, 255, 0.01);
+  color: #71717A;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+
+.mode-chip:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+  color: #E4E4E7;
+}
+
+.mode-chip-active {
+  border-color: #4E9E8E;
+  background: rgba(78, 158, 142, 0.05);
+  color: #E4E4E7;
+}
+
+/* ─── Checkpoint Toggle ───────────────────────────────────── */
+
+.checkpoint-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.375rem;
+  background: rgba(255, 255, 255, 0.01);
+  padding: 0.875rem 1rem;
+}
+
+.checkpoint-toggle input {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  accent-color: #4E9E8E;
+}
+
+.checkpoint-toggle small {
+  display: block;
+  margin-top: 0.2rem;
+  color: #71717A;
+  font-size: 0.75rem;
+}
+
+/* ─── Buttons ─────────────────────────────────────────────── */
+
+.launch-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background: #4E9E8E;
+  color: #09090B;
+  padding: 0.75rem 1.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background 0.15s ease, transform 0.1s ease;
+  border: none;
+}
+
+.launch-button:hover:not(:disabled) {
+  background: #3A7A6E;
+  transform: translateY(-1px);
+}
+
+.launch-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.launch-button:disabled, .mode-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #71717A;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.625rem 1.125rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #E4E4E7;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ─── Status Pills ────────────────────────────────────────── */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  border-radius: 0.25rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid;
+}
+
+.status-idle, .status-waiting, .status-delayed {
+  background: rgba(255, 255, 255, 0.03);
+  color: #52525B;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.status-active, .status-analyzing, .status-cloning, .status-generating, .status-queued {
+  background: rgba(78, 158, 142, 0.08);
+  color: #4E9E8E;
+  border-color: rgba(78, 158, 142, 0.2);
+}
+
+.status-completed, .status-success {
+  background: rgba(78, 158, 142, 0.08);
+  color: #4E9E8E;
+  border-color: rgba(78, 158, 142, 0.2);
+}
+
+.status-failed, .status-error {
+  background: rgba(220, 38, 38, 0.08);
+  color: #DC2626;
+  border-color: rgba(220, 38, 38, 0.2);
+}
+
+/* ─── Signal Dot ──────────────────────────────────────────── */
+
+.signal-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: #4E9E8E;
+}
+
+/* ─── Progress Bar ───────────────────────────────────────── */
+
+.progress-shell {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #4E9E8E;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ─── Metric Card ────────────────────────────────────────── */
+
+.metric-card {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.01);
+  padding: 1rem 1.25rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.metric-card:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #52525B;
+}
+
+/* ─── Signal Card ─────────────────────────────────────────── */
+
+.signal-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.01);
+  padding: 1rem 1.25rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.signal-card:hover {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ─── Report Body ────────────────────────────────────────── */
+
+.report-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.5rem;
+  background: #0C0C0E;
+  padding: 1.5rem;
+}
+
+.report-body::-webkit-scrollbar {
+  width: 6px;
+}
+.report-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.report-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+.report-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.report-body h1, .report-body h2, .report-body h3, .report-body h4 {
+  font-family: "DM Sans", Inter, system-ui, sans-serif;
+  color: #E4E4E7;
+  margin-top: 1.75em;
+  margin-bottom: 0.6em;
+}
+
+.report-body h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 0;
+  color: #E4E4E7;
+}
+
+.report-body h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding-bottom: 0.4rem;
+}
+
+.report-body h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.report-body p, .report-body li {
+  line-height: 1.75;
+  color: #71717A;
+}
+
+.report-body code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  background: rgba(78, 158, 142, 0.08);
+  color: #4E9E8E;
+  padding: 0.15em 0.4em;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+  border: 1px solid rgba(78, 158, 142, 0.15);
+}
+
+.report-body pre {
+  background: #0C0C0E;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid #8B7BAE;
+  padding: 1.25rem;
+  border-radius: 0.375rem;
+  overflow-x: auto;
+  margin: 1.5em 0;
+}
+
+.report-body pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #71717A;
+  font-size: 0.85em;
+}
+
+.report-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+}
+
+.report-body th, .report-body td {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.report-body th {
+  background: rgba(255, 255, 255, 0.03);
+  font-weight: 600;
+  color: #E4E4E7;
+}
+
+/* ─── Responsive ──────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .workspace-card {
+    border-radius: 0.625rem;
+    padding: 1.25rem;
+  }
+
+  .report-body {
+    max-height: none;
+    padding: 1.25rem;
+  }
+}
